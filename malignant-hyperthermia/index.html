@@ -140,8 +140,15 @@ window.MODULE = {
     freshChecksReview: 1,      // new items added when a section opens for review
     sureLevels: ["sure"],      // which confidence levels count as "confident"
     extraOnMiss: 1,            // per section: extra fresh item added when a check is missed on first try
-    sendScore: false           // send first-attempt % to the LMS? Off: a mastery threshold could fail learners
-                               // even though completion = every item eventually correct.
+    sendScore: true,           // send the confidence-weighted score to the LMS (informational; status stays passed)
+    scoring: {
+      basis: "pretest",        // score = average of pretest item points (same 10-question yardstick for everyone)
+      points: { right: { sure: 100, think: 80, guess: 60 }, wrong: { sure: 0, think: 15, guess: 30 } },
+      cutoff: 70,              // under this = at risk
+      confidentWrongLimit: 2,  // this many "I'm sure" + wrong first attempts = at risk
+      critOnFirstMiss: true,   // any critical item missed on first try = at risk
+      riskCap: 69              // reported score is capped here when any at-risk rule fires
+    }
   },
 
   vitals: [
@@ -289,7 +296,7 @@ window.MODULE = {
 
   bank: [
     /* ---------- S1 Recognize ---------- */
-    { id: "a1", s: "s1", b: "both", q: "Under anesthesia, which finding is usually the FIRST sign of malignant hyperthermia?",
+    { id: "a1", s: "s1", b: "both", crit: true, q: "Under anesthesia, which finding is usually the FIRST sign of malignant hyperthermia?",
       o: ["Core temperature above 39 °C", "Unexplained rising ETCO₂ that more ventilation doesn't fix", "Tea-colored urine", "Low potassium"], a: 1,
       why: "Hypercarbia (rising ETCO₂), tachycardia and tachypnea are usually the presenting signs. Temperature is a late sign — waiting for fever loses the window.", ref: "CP3-308, Definitions #8" },
     { id: "a2", s: "s1", b: "both", q: "Which pair are MH triggering agents?",
@@ -318,7 +325,7 @@ window.MODULE = {
       why: "Masseter spasm/trismus is listed as an early sign. Pair it with ETCO₂ and HR trends and be ready to move.", ref: "CP3-308, Definitions #8a" },
 
     /* ---------- S2 Mobilize ---------- */
-    { id: "b1", s: "s2", b: "periop", q: "MH is suspected mid-case. Per policy, what happens FIRST?",
+    { id: "b1", s: "s2", b: "periop", crit: true, q: "MH is suspected mid-case. Per policy, what happens FIRST?",
       o: ["Give acetaminophen and start a cooling blanket", "Stop anesthesia and surgery: turn off the volatile, no more succinylcholine, ventilate with 100% O₂", "Transfer to ICU", "Wait for the ABG to confirm"], a: 1,
       why: "\"Stop anesthesia and surgery immediately.\" Discontinue the triggers, ventilate with 100% O₂ by Ambu bag, change or flush the machine.", ref: "CP3-308, Procedure 1.a.i" },
     { id: "b2", s: "s2", b: "periop", q: "In a peri-op or procedural area, where do you find the step-by-step MH crisis guide to follow?",
@@ -333,7 +340,7 @@ window.MODULE = {
     { id: "b5", s: "s2", b: "periop", q: "MH in a procedural room. Which response matches policy?",
       o: ["Code Blue only if the patient arrests", "Activate Code Blue, bring the MH cart to the room, and call the MH Hotline", "Call the MH Hotline only", "Call pharmacy and wait"], a: 1,
       why: "Policy: activate the Code Blue response, bring the MH cart to the OR/procedure room, and call the MHAUS hotline.", ref: "CP3-308, Procedure 1.a.iii–iv" },
-    { id: "b6", s: "s2", b: "icu", q: "MH is suspected on an inpatient unit. Per CP3-308, what are your first calls?",
+    { id: "b6", s: "s2", b: "icu", crit: true, q: "MH is suspected on an inpatient unit. Per CP3-308, what are your first calls?",
       o: ["Code Blue, then Main Pharmacy (x28800) to bring dantrolene and chilled saline", "Send someone to the OR to borrow an MH cart", "Page anesthesia and wait for them to decide", "Enter a dantrolene order and wait for it to be verified"], a: 0,
       why: "Inpatient areas: call a Code Blue and call Main Pharmacy (x28800) to bring dantrolene and chilled saline. Bring the crash cart to the bedside.", ref: "CP3-308, Procedure 1.b" },
     { id: "b7", s: "s2", b: "icu", q: "On an inpatient unit, who brings the dantrolene to the bedside?",
@@ -350,10 +357,10 @@ window.MODULE = {
       why: "\"Patient must be stabilized prior to transporting.\"", ref: "CP3-308, Procedure #11" },
 
     /* ---------- S3 Dantrolene ---------- */
-    { id: "c1", s: "s3", b: "both", q: "What's the initial dantrolene dose for an MH crisis?",
+    { id: "c1", s: "s3", b: "both", crit: true, q: "What's the initial dantrolene dose for an MH crisis?",
       o: ["1 mg/kg slow IV over 1 hour", "2.5 mg/kg rapid IV push through a large-bore IV", "10 mg/kg as a single bolus", "0.25 mg/kg/hr infusion"], a: 1,
       why: "2.5 mg/kg by rapid IV push via a large-bore IV, repeated as needed. 1 mg/kg and 0.25 mg/kg/hr are post-crisis maintenance doses.", ref: "CP3-308, Procedure #2; CP4-156 Att. A (dantrolene)" },
-    { id: "c2", s: "s3", b: "both", q: "How is each 20 mg vial of dantrolene reconstituted?",
+    { id: "c2", s: "s3", b: "both", crit: true, q: "How is each 20 mg vial of dantrolene reconstituted?",
       o: ["60 mL of sterile water for injection without preservative", "60 mL of normal saline", "20 mL of D5W", "60 mL of bacteriostatic water"], a: 0,
       why: "Each 20 mg vial gets 60 mL of preservative-free sterile water — not saline or dextrose solutions, not bacteriostatic water.", ref: "CP3-308, Equipment; Procedure #2" },
     { id: "c3", s: "s3", b: "both", q: "Your patient weighs 70 kg. How many 20 mg dantrolene vials make the initial dose?",
@@ -382,7 +389,7 @@ window.MODULE = {
     { id: "d1", s: "s4", b: "both", q: "Per CP3-308, when do you start active cooling?",
       o: ["Always, as soon as MH is suspected", "When temperature is greater than 38 °C", "Only above 40 °C", "Only after the first dantrolene dose"], a: 1,
       why: "Actively cool the patient if temperature is greater than 38 °C.", ref: "CP3-308, Procedure #4", ev: "e2" },
-    { id: "d2", s: "s4", b: "both", q: "Which IV fluid is used for cooling?",
+    { id: "d2", s: "s4", b: "both", crit: true, q: "Which IV fluid is used for cooling?",
       o: ["Iced normal saline, 15 mL/kg, up to 3 times", "Iced lactated Ringer's", "Room-temperature D5W", "Iced albumin"], a: 0,
       why: "IV iced saline (NOT Ringer's lactate) 15 mL/kg × 3, depending on comorbidities and volume status.", ref: "CP3-308, Procedure #4a" },
     { id: "d3", s: "s4", b: "both", q: "K+ is 6.8 with peaked T waves. Which insulin/dextrose order matches policy?",
@@ -405,7 +412,7 @@ window.MODULE = {
       why: "Calcium chloride 10 mg/kg IV over 2 minutes, alongside insulin/dextrose and furosemide.", ref: "CP3-308, Procedure #8b" },
 
     /* ---------- S5 After the crisis ---------- */
-    { id: "e1", s: "s5", b: "both", q: "Why does every MH patient go to the ICU for at least 24 hours after the crisis?",
+    { id: "e1", s: "s5", b: "both", crit: true, q: "Why does every MH patient go to the ICU for at least 24 hours after the crisis?",
       o: ["Dantrolene has to be given in an ICU forever", "About 25% risk of recurrence", "To finish the surgery later", "Routine for any anesthesia patient"], a: 1,
       why: "Admit to ICU for at least 24 hours — there's about a 25% risk of recurrence.", ref: "CP3-308, Post-Acute #14a", ev: "e5" },
     { id: "e2", s: "s5", b: "both", q: "What gets added to the patient's allergy list after MH?",
@@ -505,20 +512,21 @@ window.MODULE = {
       commit();
     },
     /* Log one answer. id e.g. "pre_s3_c4", confidence key, correct boolean */
-    interaction: function (id, response, correct, conf, desc) {
+    interaction: function (id, response, correct, conf, desc, kind) {
       if (!api) return;
       var p = "cmi.interactions." + n + ".";
       var safeId = (id + "_conf-" + conf).replace(/[^A-Za-z0-9_\-.]/g, "_");
       set(p + "id", p + "id", safeId);
-      set(p + "type", p + "type", "choice");
+      /* kind "summary": free-text record (2004 "other", 1.2 "fill-in") */
+      set(p + "type", p + "type", kind === "summary" ? (ver === "2004" ? "other" : "fill-in") : "choice");
       if (ver === "2004") {
         set("", p + "learner_response", response);
-        set("", p + "result", correct ? "correct" : "incorrect");
+        set("", p + "result", kind === "summary" ? "neutral" : (correct ? "correct" : "incorrect"));
         set("", p + "description", (desc || "").slice(0, 240) + " | confidence: " + conf);
         set("", p + "timestamp", new Date().toISOString().replace(/\.\d+Z$/, ""));
       } else {
         set(p + "student_response", "", response);
-        set(p + "result", "", correct ? "correct" : "wrong");
+        set(p + "result", "", kind === "summary" ? "neutral" : (correct ? "correct" : "wrong"));
       }
       n++;
     },
@@ -631,7 +639,9 @@ window.MODULE = {
   function begin(br) {
     st = { v: 1, br: br, pre: [], pi: 0, sec: null, plan: [], pos: 0, first: {}, extra: {} };
     C.sections.forEach(function (s) {
-      shuffle(pool(s.id)).slice(0, cfg.pretestPerSection).forEach(function (q) { st.pre.push({ id: q.id, ok: null, conf: null }); });
+      var pl = shuffle(pool(s.id)), cr = pl.filter(function (q) { return q.crit; });
+      var pick = cr.slice(0, 1).concat(pl.filter(function (q) { return q !== cr[0]; })).slice(0, cfg.pretestPerSection);
+      shuffle(pick).forEach(function (q) { st.pre.push({ id: q.id, ok: null, conf: null }); });
     });
     st.pre = shuffle(st.pre);
     save();
@@ -811,10 +821,13 @@ window.MODULE = {
 
   function done() {
     st.done = true;
-    var firsts = st.pre.map(function (p) { return p.ok; });
-    Object.keys(st.first).forEach(function (k) { if (!st.pre.some(function (p) { return p.id === k; })) firsts.push(st.first[k].ok); });
-    var pct = firsts.length ? 100 * firsts.filter(Boolean).length / firsts.length : 100;
-    SCORM.complete(pct, cfg.sendScore); save();
+    var R = scoreRisk();
+    if (!st.reported) {
+      SCORM.interaction("risk_summary", R.code, !R.atRisk, "na",
+        "score=" + R.score + " raw=" + R.raw + " confWrong=" + R.cw + " critMissed=" + (R.crit.join(",") || "none") + " atRisk=" + (R.atRisk ? "yes:" + R.why.join("+") : "no"), "summary");
+      st.reported = 1;
+    }
+    SCORM.complete(R.score, cfg.sendScore); save();
     var mastered = C.sections.filter(function (s) { return st.sec[s.id] === "mastered"; }).length;
     render('<p class="eyebrow">Complete</p><h1>Case closed.</h1>' +
       '<p class="lede">' + (mastered === 5 ? "You tested out of every section." : "Every question answered correctly. " + mastered + " of 5 sections tested out.") + "</p>" +
@@ -824,6 +837,34 @@ window.MODULE = {
       '<p class="fine">You can close this window. ' + (SCORM.mode === "preview" ? "(Preview mode: no LMS connected, nothing was recorded.)" : "Your completion has been recorded.") + "</p>", lastBeat());
     $("#map").querySelectorAll(".node").forEach(function (n) { n.classList.remove("current"); });
   }
+
+  /* ---------- background scoring ----------
+     score = confidence-weighted average of pretest points. At-risk if score < cutoff,
+     confident-wrong first attempts >= limit, or any critical item missed on first try.
+     When at risk, the reported score is capped at riskCap so a sorted LMS report shows it. */
+  function scoreRisk() {
+    var sc = cfg.scoring || {}, P = sc.points;
+    var pts = st.pre.map(function (p) { return (p.ok ? P.right : P.wrong)[p.conf] || 0; });
+    var raw = pts.length ? Math.round(pts.reduce(function (a, b) { return a + b; }, 0) / pts.length) : 100;
+    var firsts = {};
+    st.pre.forEach(function (p) { firsts[p.id] = { ok: p.ok, conf: p.conf }; });
+    Object.keys(st.first || {}).forEach(function (k) { if (!firsts[k]) firsts[k] = st.first[k]; });
+    var cw = 0, crit = [];
+    Object.keys(firsts).forEach(function (k) {
+      var f = firsts[k];
+      if (!f.ok && sure(f.conf)) cw++;
+      if (!f.ok && item(k).crit) crit.push(item(k).s + "-" + k);
+    });
+    var why = [];
+    if (raw < sc.cutoff) why.push("lowScore");
+    if (cw >= sc.confidentWrongLimit) why.push("confidentWrong");
+    if (sc.critOnFirstMiss && crit.length) why.push("criticalMiss");
+    var atRisk = why.length > 0;
+    var score = atRisk ? Math.min(raw, sc.riskCap) : raw;
+    return { raw: raw, score: score, cw: cw, crit: crit, atRisk: atRisk, why: why,
+             code: (atRisk ? "RISK" : "OK") + "_" + score + "_cw" + cw + "_crit" + crit.length };
+  }
+  window.__scoreRisk = function () { return st ? scoreRisk() : null; };
 
   /* ---------- boot ---------- */
   window.addEventListener("DOMContentLoaded", function () {

@@ -139,7 +139,15 @@ window.MODULE = {
     freshChecksReview: 1,
     sureLevels: ["sure"],
     extraOnMiss: 1,
-    sendScore: false
+    sendScore: true,           // send the confidence-weighted score to the LMS (informational; status stays passed)
+    scoring: {
+      basis: "pretest",        // score = average of pretest item points (same 10-question yardstick for everyone)
+      points: { right: { sure: 100, think: 80, guess: 60 }, wrong: { sure: 0, think: 15, guess: 30 } },
+      cutoff: 70,              // under this = at risk
+      confidentWrongLimit: 2,  // this many "I'm sure" + wrong first attempts = at risk
+      critOnFirstMiss: true,   // any critical item missed on first try = at risk
+      riskCap: 69              // reported score is capped here when any at-risk rule fires
+    }
   },
 
   vitals: [
@@ -303,7 +311,7 @@ window.MODULE = {
     { id: "a3", s: "s1", b: "both", q: "Your patient opens their eyes when you speak but doesn't make eye contact. What's the RASS?",
       o: ["−1", "−2", "−3", "−4"], a: 2,
       why: "RASS −3: movement or eye opening to voice, but no eye contact. −1 and −2 involve eye contact; −4 means no response to voice at all.", ref: "CP3-142 Att. A, RASS" },
-    { id: "a4", s: "s1", b: "both", q: "During the procedure your patient scores RASS −4. What does that mean?",
+    { id: "a4", s: "s1", b: "both", crit: true, q: "During the procedure your patient scores RASS −4. What does that mean?",
       o: ["Ideal procedural depth", "Deeper than intended — no response to voice; start rescue steps and tell the provider", "Light sedation — give another dose", "Only matters if SpO₂ drops"], a: 1,
       why: "Moderate sedation requires a purposeful response to voice. −4 means no response to voice, so the patient has slid deeper than intended.", ref: "CP3-142, Definition; Policy, Patient safety" },
     { id: "a5", s: "s1", b: "both", q: "Which situation is excluded from CP3-142?",
@@ -338,7 +346,7 @@ window.MODULE = {
     { id: "b2", s: "s2", b: "both", q: "Which is part of the PROVIDER's pre-sedation assessment rather than the RN's immediate pre-sedation assessment?",
       o: ["ASA class and Mallampati", "Pain score", "Aldrete score", "Saving a rhythm strip"], a: 0,
       why: "ASA classification and Mallampati belong to the provider's assessment. The RN documents vitals including ETCO₂, pain, Aldrete, RASS, safety and equipment checks, and saves a rhythm strip.", ref: "CP3-142, Pre-Procedure (provider and RN assessments)" },
-    { id: "b3", s: "s2", b: "both", q: "Where should flumazenil and naloxone be during a moderate sedation case?",
+    { id: "b3", s: "s2", b: "both", crit: true, q: "Where should flumazenil and naloxone be during a moderate sedation case?",
       o: ["In pharmacy, ordered if needed", "Immediately available in the room", "On the crash cart down the hall", "Only drawn up after an event"], a: 1,
       why: "Antagonists for the drugs used must be immediately available.", ref: "CP3-142, Required Equipment" },
     { id: "b4", s: "s2", b: "both", q: "When does the team perform Universal Protocol?",
@@ -382,7 +390,7 @@ window.MODULE = {
     { id: "c2", s: "s3", b: "both", q: "What's the incremental dose of fentanyl in the sedation guideline?",
       o: ["5–10 mcg", "25–50 mcg", "100 mcg", "250 mcg"], a: 1,
       why: "Fentanyl: average 25–150 mcg, incremental 25–50 mcg, max 250 mcg/hr.", ref: "CP3-142 Att. A, Medications and Dosing" },
-    { id: "c3", s: "s3", b: "both", q: "One minute after 1 mg of midazolam, the patient still seems anxious and the proceduralist asks for more. Best response?",
+    { id: "c3", s: "s3", b: "both", crit: true, q: "One minute after 1 mg of midazolam, the patient still seems anxious and the proceduralist asks for more. Best response?",
       o: ["Give another 2 mg now", "Wait for the onset window (3–5 minutes) before redosing", "Switch to fentanyl immediately", "Give flumazenil"], a: 1,
       why: "Midazolam onset is 3–5 minutes. Stacking doses before the first peaks is how patients slide deep.", ref: "CP3-142 Att. A, Medications and Dosing" },
     { id: "c4", s: "s3", b: "both", q: "What's the maximum midazolam dose per hour in the sedation guideline?",
@@ -400,7 +408,7 @@ window.MODULE = {
     { id: "c8", s: "s3", b: "both", q: "What side effect can both flumazenil and naloxone cause?",
       o: ["Hyperkalemia", "Seizures", "Bradycardia only", "Hypoglycemia"], a: 1,
       why: "CP4-156 warns that flumazenil may cause convulsions and naloxone may cause seizures.", ref: "CP4-156 Att. A (flumazenil, naloxone)" },
-    { id: "c9", s: "s3", b: "both", q: "Your patient is apneic after fentanyl and midazolam; the provider wants to reverse the fentanyl. Which agent?",
+    { id: "c9", s: "s3", b: "both", crit: true, q: "Your patient is apneic after fentanyl and midazolam; the provider wants to reverse the fentanyl. Which agent?",
       o: ["Flumazenil", "Naloxone", "Neostigmine", "Glucagon"], a: 1,
       why: "Naloxone reverses opioids; flumazenil reverses benzodiazepines.", ref: "CP3-142 Att. A, Medications and Dosing" },
     { id: "c10", s: "s3", b: "both", q: "How is an IV push dose of midazolam given?",
@@ -417,10 +425,10 @@ window.MODULE = {
     { id: "d3", s: "s4", b: "both", q: "When do you assess RASS during the procedure?",
       o: ["Only at the end", "5 minutes after each IV sedative dose, and as needed", "Every 30 minutes", "Only if SpO₂ drops"], a: 1,
       why: "RASS five minutes after IV sedative administration and PRN.", ref: "CP3-142, Intra-Procedure, RN monitoring; Documentation table", ev: "x4" },
-    { id: "d4", s: "s4", b: "both", q: "On 3 L nasal cannula: RR falls to 6, ETCO₂ climbs to 58, SpO₂ still 95%. What's happening?",
+    { id: "d4", s: "s4", b: "both", crit: true, q: "On 3 L nasal cannula: RR falls to 6, ETCO₂ climbs to 58, SpO₂ still 95%. What's happening?",
       o: ["Nothing — SpO₂ is fine", "Hypoventilation — capnography is warning you before the oximeter does", "Equipment error", "Pain"], a: 1,
       why: "Supplemental O₂ keeps SpO₂ up while CO₂ builds. Rising ETCO₂ with a slowing rate is under-breathing — act now.", ref: "CP3-142, Intra-Procedure, RN monitoring", ev: "x2" },
-    { id: "d5", s: "s4", b: "both", q: "The capnography waveform suddenly goes flat. What do you do first?",
+    { id: "d5", s: "s4", b: "both", crit: true, q: "The capnography waveform suddenly goes flat. What do you do first?",
       o: ["Reposition the cannula and wait", "Look at the patient: stimulate and check for breathing and airway obstruction", "Silence the alarm", "Document and continue"], a: 1,
       why: "A flat waveform means no air movement — apnea or obstruction — until proven otherwise. Patient first, equipment second.", ref: "CP3-142, Intra-Procedure, RN monitoring; Policy, Patient safety" },
     { id: "d6", s: "s4", b: "both", q: "The patient is RASS −4 with RR 6. What's your first move?",
@@ -446,10 +454,10 @@ window.MODULE = {
     { id: "e1", s: "s5", b: "both", q: "How often are vital signs taken during the post-procedure recovery period?",
       o: ["At least every 15 minutes", "Every hour", "Every 5 minutes for 2 hours", "Once at discharge"], a: 0,
       why: "Post-procedure vital signs at least every 15 minutes throughout the recovery period; RASS every 15 minutes too.", ref: "CP3-142, Post-Procedure, RN; Documentation table" },
-    { id: "e2", s: "s5", b: "both", q: "No reversal was given. What's the earliest the patient can be transferred or discharged?",
+    { id: "e2", s: "s5", b: "both", crit: true, q: "No reversal was given. What's the earliest the patient can be transferred or discharged?",
       o: ["Immediately after the procedure", "No sooner than 30 minutes after the last opioid or sedative dose", "After 2 hours", "After 24 hours"], a: 1,
       why: "Transfer or discharge no sooner than 30 minutes after the last opioid and/or sedative dose.", ref: "CP3-142, Post-Procedure, discharge/transfer" },
-    { id: "e3", s: "s5", b: "both", q: "Flumazenil was given during the case. How long is the recovery period?",
+    { id: "e3", s: "s5", b: "both", crit: true, q: "Flumazenil was given during the case. How long is the recovery period?",
       o: ["30 minutes", "At least 2 hours", "1 hour", "Until the next morning"], a: 1,
       why: "For patients who received reversal agents, the recovery period is at least two hours.", ref: "CP3-142, Post-Procedure, discharge/transfer", ev: "x3" },
     { id: "e4", s: "s5", b: "both", q: "When is the Aldrete score done during recovery?",
@@ -543,20 +551,21 @@ window.MODULE = {
       commit();
     },
     /* Log one answer. id e.g. "pre_s3_c4", confidence key, correct boolean */
-    interaction: function (id, response, correct, conf, desc) {
+    interaction: function (id, response, correct, conf, desc, kind) {
       if (!api) return;
       var p = "cmi.interactions." + n + ".";
       var safeId = (id + "_conf-" + conf).replace(/[^A-Za-z0-9_\-.]/g, "_");
       set(p + "id", p + "id", safeId);
-      set(p + "type", p + "type", "choice");
+      /* kind "summary": free-text record (2004 "other", 1.2 "fill-in") */
+      set(p + "type", p + "type", kind === "summary" ? (ver === "2004" ? "other" : "fill-in") : "choice");
       if (ver === "2004") {
         set("", p + "learner_response", response);
-        set("", p + "result", correct ? "correct" : "incorrect");
+        set("", p + "result", kind === "summary" ? "neutral" : (correct ? "correct" : "incorrect"));
         set("", p + "description", (desc || "").slice(0, 240) + " | confidence: " + conf);
         set("", p + "timestamp", new Date().toISOString().replace(/\.\d+Z$/, ""));
       } else {
         set(p + "student_response", "", response);
-        set(p + "result", "", correct ? "correct" : "wrong");
+        set(p + "result", "", kind === "summary" ? "neutral" : (correct ? "correct" : "wrong"));
       }
       n++;
     },
@@ -669,7 +678,9 @@ window.MODULE = {
   function begin(br) {
     st = { v: 1, br: br, pre: [], pi: 0, sec: null, plan: [], pos: 0, first: {}, extra: {} };
     C.sections.forEach(function (s) {
-      shuffle(pool(s.id)).slice(0, cfg.pretestPerSection).forEach(function (q) { st.pre.push({ id: q.id, ok: null, conf: null }); });
+      var pl = shuffle(pool(s.id)), cr = pl.filter(function (q) { return q.crit; });
+      var pick = cr.slice(0, 1).concat(pl.filter(function (q) { return q !== cr[0]; })).slice(0, cfg.pretestPerSection);
+      shuffle(pick).forEach(function (q) { st.pre.push({ id: q.id, ok: null, conf: null }); });
     });
     st.pre = shuffle(st.pre);
     save();
@@ -849,10 +860,13 @@ window.MODULE = {
 
   function done() {
     st.done = true;
-    var firsts = st.pre.map(function (p) { return p.ok; });
-    Object.keys(st.first).forEach(function (k) { if (!st.pre.some(function (p) { return p.id === k; })) firsts.push(st.first[k].ok); });
-    var pct = firsts.length ? 100 * firsts.filter(Boolean).length / firsts.length : 100;
-    SCORM.complete(pct, cfg.sendScore); save();
+    var R = scoreRisk();
+    if (!st.reported) {
+      SCORM.interaction("risk_summary", R.code, !R.atRisk, "na",
+        "score=" + R.score + " raw=" + R.raw + " confWrong=" + R.cw + " critMissed=" + (R.crit.join(",") || "none") + " atRisk=" + (R.atRisk ? "yes:" + R.why.join("+") : "no"), "summary");
+      st.reported = 1;
+    }
+    SCORM.complete(R.score, cfg.sendScore); save();
     var mastered = C.sections.filter(function (s) { return st.sec[s.id] === "mastered"; }).length;
     render('<p class="eyebrow">Complete</p><h1>Case closed.</h1>' +
       '<p class="lede">' + (mastered === 5 ? "You tested out of every section." : "Every question answered correctly. " + mastered + " of 5 sections tested out.") + "</p>" +
@@ -862,6 +876,34 @@ window.MODULE = {
       '<p class="fine">You can close this window. ' + (SCORM.mode === "preview" ? "(Preview mode: no LMS connected, nothing was recorded.)" : "Your completion has been recorded.") + "</p>", lastBeat());
     $("#map").querySelectorAll(".node").forEach(function (n) { n.classList.remove("current"); });
   }
+
+  /* ---------- background scoring ----------
+     score = confidence-weighted average of pretest points. At-risk if score < cutoff,
+     confident-wrong first attempts >= limit, or any critical item missed on first try.
+     When at risk, the reported score is capped at riskCap so a sorted LMS report shows it. */
+  function scoreRisk() {
+    var sc = cfg.scoring || {}, P = sc.points;
+    var pts = st.pre.map(function (p) { return (p.ok ? P.right : P.wrong)[p.conf] || 0; });
+    var raw = pts.length ? Math.round(pts.reduce(function (a, b) { return a + b; }, 0) / pts.length) : 100;
+    var firsts = {};
+    st.pre.forEach(function (p) { firsts[p.id] = { ok: p.ok, conf: p.conf }; });
+    Object.keys(st.first || {}).forEach(function (k) { if (!firsts[k]) firsts[k] = st.first[k]; });
+    var cw = 0, crit = [];
+    Object.keys(firsts).forEach(function (k) {
+      var f = firsts[k];
+      if (!f.ok && sure(f.conf)) cw++;
+      if (!f.ok && item(k).crit) crit.push(item(k).s + "-" + k);
+    });
+    var why = [];
+    if (raw < sc.cutoff) why.push("lowScore");
+    if (cw >= sc.confidentWrongLimit) why.push("confidentWrong");
+    if (sc.critOnFirstMiss && crit.length) why.push("criticalMiss");
+    var atRisk = why.length > 0;
+    var score = atRisk ? Math.min(raw, sc.riskCap) : raw;
+    return { raw: raw, score: score, cw: cw, crit: crit, atRisk: atRisk, why: why,
+             code: (atRisk ? "RISK" : "OK") + "_" + score + "_cw" + cw + "_crit" + crit.length };
+  }
+  window.__scoreRisk = function () { return st ? scoreRisk() : null; };
 
   /* ---------- boot ---------- */
   window.addEventListener("DOMContentLoaded", function () {
