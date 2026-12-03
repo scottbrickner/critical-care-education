@@ -141,8 +141,13 @@ window.MODULE = {
     extraOnMiss: 1,
     sendScore: true,           // send the confidence-weighted score to the LMS (informational; status stays passed)
     scoring: {
-      basis: "pretest",        // score = average of pretest item points (same 10-question yardstick for everyone)
+      // Every question: first try right = 100/80/60 by confidence; first try wrong = 0/15/30 (sure/think/guess).
+      // Remediation questions also lose extraWrongPenalty for each extra wrong pick before the right one (floor 0).
+      // Score = pretest average × weights.pretest + remediation average × weights.remediation.
+      // No remediation (tested out) = pretest average alone, so all right + sure = 100.
       points: { right: { sure: 100, think: 80, guess: 60 }, wrong: { sure: 0, think: 15, guess: 30 } },
+      extraWrongPenalty: 20,
+      weights: { pretest: 0.6, remediation: 0.4 },
       cutoff: 70,              // under this = at risk
       confidentWrongLimit: 2,  // this many "I'm sure" + wrong first attempts = at risk
       critOnFirstMiss: true,   // any critical item missed on first try = at risk
@@ -752,6 +757,7 @@ window.MODULE = {
         $("#next").onclick = next; $("#next").focus();
       } else {
         btn.classList.add("wrong"); btn.classList.remove("sel");
+        if (st.first[q.id]) { st.first[q.id].w = (st.first[q.id].w || 0) + 1; save(); }
         var warn = attempts === 1 && sure(conf) ? '<span class="cal hot">You were sure about this one. Worth slowing down.</span> ' : "";
         fb.innerHTML = '<div class="fb no"><strong>Not quite.</strong> ' + warn + "<p>" + esc(q.why) + '</p><p class="small">Pick the correct answer to continue.</p></div>';
         pick = null;
@@ -863,7 +869,7 @@ window.MODULE = {
     var R = scoreRisk();
     if (!st.reported) {
       SCORM.interaction("risk_summary", R.code, !R.atRisk, "na",
-        "score=" + R.score + " raw=" + R.raw + " confWrong=" + R.cw + " critMissed=" + (R.crit.join(",") || "none") + " atRisk=" + (R.atRisk ? "yes:" + R.why.join("+") : "no"), "summary");
+        "score=" + R.score + " raw=" + R.raw + " pre=" + R.pre + " rem=" + (R.rem === null ? "none" : R.rem) + " confWrong=" + R.cw + " critMissed=" + (R.crit.join(",") || "none") + " atRisk=" + (R.atRisk ? "yes:" + R.why.join("+") : "no"), "summary");
       st.reported = 1;
     }
     SCORM.complete(R.score, cfg.sendScore); save();
@@ -878,13 +884,20 @@ window.MODULE = {
   }
 
   /* ---------- background scoring ----------
-     score = confidence-weighted average of pretest points. At-risk if score < cutoff,
+     score = 60/40 blend of pretest and remediation confidence-weighted points (see content.js config.scoring). At-risk if score < cutoff,
      confident-wrong first attempts >= limit, or any critical item missed on first try.
      When at risk, the reported score is capped at riskCap so a sorted LMS report shows it. */
   function scoreRisk() {
     var sc = cfg.scoring || {}, P = sc.points;
-    var pts = st.pre.map(function (p) { return (p.ok ? P.right : P.wrong)[p.conf] || 0; });
-    var raw = pts.length ? Math.round(pts.reduce(function (a, b) { return a + b; }, 0) / pts.length) : 100;
+    var pp = function (ok, conf) { return (ok ? P.right : P.wrong)[conf] || 0; };
+    var avg = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; };
+    var pre = avg(st.pre.map(function (p) { return pp(p.ok, p.conf); }));
+    var rem = avg(Object.keys(st.first || {}).map(function (k) {
+      var f = st.first[k], extra = Math.max(0, (f.w || 0) - (f.ok ? 0 : 1));
+      return Math.max(0, pp(f.ok, f.conf) - (sc.extraWrongPenalty || 0) * extra);
+    }));
+    var W = sc.weights || { pretest: 1, remediation: 0 };
+    var raw = Math.round(pre === null ? 100 : rem === null ? pre : pre * W.pretest + rem * W.remediation);
     var firsts = {};
     st.pre.forEach(function (p) { firsts[p.id] = { ok: p.ok, conf: p.conf }; });
     Object.keys(st.first || {}).forEach(function (k) { if (!firsts[k]) firsts[k] = st.first[k]; });
@@ -900,7 +913,7 @@ window.MODULE = {
     if (sc.critOnFirstMiss && crit.length) why.push("criticalMiss");
     var atRisk = why.length > 0;
     var score = atRisk ? Math.min(raw, sc.riskCap) : raw;
-    return { raw: raw, score: score, cw: cw, crit: crit, atRisk: atRisk, why: why,
+    return { pre: pre === null ? null : Math.round(pre), rem: rem === null ? null : Math.round(rem), raw: raw, score: score, cw: cw, crit: crit, atRisk: atRisk, why: why,
              code: (atRisk ? "RISK" : "OK") + "_" + score + "_cw" + cw + "_crit" + crit.length };
   }
   window.__scoreRisk = function () { return st ? scoreRisk() : null; };
