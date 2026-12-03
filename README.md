@@ -8,8 +8,12 @@ Site: https://scottbrickner.github.io/critical-care-education/
 | Floating the Swan · Norris 4 ICU (prep checklist + PA catheter refresher) | `swan-icu/` | https://scottbrickner.github.io/critical-care-education/swan-icu/ |
 | Reading the Wave · waveform capnography for ICU RNs (Float Pool ICU Hub) | `capnography/` | https://scottbrickner.github.io/critical-care-education/capnography/ |
 | Counting the Twitch · train-of-four & NMB for ICU RNs | `tof/` | https://scottbrickner.github.io/critical-care-education/tof/ |
+| Malignant Hyperthermia · Recognize. Mobilize. Reverse. (DRAFT, SME review; unlisted) | `malignant-hyperthermia/` | https://scottbrickner.github.io/critical-care-education/malignant-hyperthermia/ |
+| Moderate Sedation · Keep Them Talking (DRAFT, SME review; unlisted) | `moderate-sedation/` | https://scottbrickner.github.io/critical-care-education/moderate-sedation/ |
 
 `swan-icu/qr-swan-icu.png` is the QR code for that page; write the same URL to the NFC tag.
 The PACU module still lives in the `pacu-education` repo and is linked from the hub page.
 
 Add a module: new folder with its own `index.html`, add a row here and a link on the root `index.html`, commit, push.
+
+The MH and moderate sedation pages are browser previews of HealthStream SCORM packages (preview mode: no LMS, nothing recorded). They are not linked from the hub until SME review is done.

@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malignant Hyperthermia: Recognize. Mobilize. Reverse.</title>
+<style>
+:root{
+  --ink:#16202e; --ink2:#4a5568; --line:#e3e7ee; --bg:#f6f7f9; --card:#fff;
+  --navy:#14263f; --hot:#c8402e; --hotbg:#fdf0ed; --good:#1f7a5c; --goodbg:#eaf6f1;
+  --amber:#b7791f; --amberbg:#fdf6e7; --focus:#2b6cb0;
+  --r:14px; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{max-width:860px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.02em}
+.brand small{font-weight:500;opacity:.7;margin-left:6px}
+#branchTag{margin-left:auto;font-size:13px;opacity:.85}
+#mode{font-size:11px;text-transform:uppercase;letter-spacing:.08em;background:rgba(255,255,255,.14);padding:2px 8px;border-radius:99px}
+#mode:empty{display:none}
+#map{list-style:none;margin:0 auto;padding:0 18px 10px;max-width:860px;display:flex;gap:6px}
+.node{flex:1;display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 8px;border-radius:99px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);min-width:0}
+.node .dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);font-weight:700;font-size:11px;flex:none}
+.node .nlab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.mastered .dot{background:#2f9e78}
+.node.review .dot{background:var(--amber)}
+.node.full .dot{background:var(--hot)}
+.node.current{background:#fff;color:var(--navy);font-weight:600}
+#vitals{background:#0d1a2c;color:#d8e3f2}
+#vitals .bar{padding:8px 18px;gap:18px;font-family:var(--mono);font-size:14px}
+.vt{display:flex;gap:6px;align-items:baseline;transition:color .3s}
+.vt b{font-size:11px;letter-spacing:.06em;opacity:.65;font-weight:600}
+.vt span{font-size:18px;font-weight:700}
+.vt.bad span{color:#ff7a66}
+.vt.tick span{animation:tick .7s}
+@keyframes tick{0%{background:rgba(255,122,102,.35)}100%{background:transparent}}
+#clock{margin-left:auto;font-size:13px;opacity:.85}
+main{max-width:860px;margin:0 auto;padding:28px 18px 80px}
+#app{animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.2;margin:.2em 0 .5em;letter-spacing:-.01em}
+h1:focus{outline:none}
+h2.q{font-size:clamp(19px,2.6vw,22px);line-height:1.35;margin:.2em 0 1em}
+h2.small,p.small{font-size:14px;color:var(--ink2);font-weight:600;margin:1.4em 0 .6em}
+h3{margin:0 0 .35em;font-size:17px}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--hot);font-weight:700;margin:0}
+.clockinline{font-family:var(--mono);color:var(--ink2);margin-left:6px;letter-spacing:0}
+.lede{font-size:18px;color:var(--ink2);max-width:62ch}
+.fine{font-size:13px;color:var(--ink2);margin-top:2em}
+.branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.branch{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:4px;transition:border-color .15s,transform .15s}
+.branch:hover{border-color:var(--navy);transform:translateY(-1px)}
+.branch strong{font-size:18px}
+.branch span{font-size:13px;color:var(--ink2)}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 16px;transition:border-color .15s,background .15s}
+.opt:hover{border-color:#b9c3d3}
+.opt .key{flex:none;width:26px;height:26px;border-radius:7px;background:var(--bg);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--ink2)}
+.opt.sel{border-color:var(--navy);background:#eef2f8}
+.opt.right{border-color:var(--good);background:var(--goodbg)}
+.opt.right .key{background:var(--good);color:#fff}
+.opt.wrong{border-color:var(--hot);background:var(--hotbg);opacity:.75;text-decoration:line-through;text-decoration-color:rgba(200,64,46,.45)}
+.opt.wrong .key{background:var(--hot);color:#fff}
+.conf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.conf p{width:100%;margin:.8em 0 0}
+.cbtn{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:8px 16px;font-weight:600}
+.cbtn:hover{border-color:var(--navy)}
+.cbtn.sel{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cbtn:disabled{cursor:default}
+.fb{margin-top:18px;border-radius:12px;padding:14px 16px;border-left:5px solid}
+.fb p{margin:.5em 0 0}
+.fb.ok{background:var(--goodbg);border-color:var(--good)}
+.fb.no{background:var(--hotbg);border-color:var(--hot)}
+.ref{font-size:12px;color:var(--ink2);font-family:var(--mono)}
+.cal{font-weight:600}
+.cal.good{color:var(--good)}
+.cal.hot{color:var(--hot)}
+.actions{margin-top:24px;display:flex;gap:10px}
+.primary{background:var(--hot);color:#fff;border:0;border-radius:10px;padding:12px 22px;font-weight:700;font-size:16px;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.primary:hover{filter:brightness(1.06)}
+.beat{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:var(--r);padding:18px 20px;font-size:17px}
+.beat p{margin:0}
+.callout{border-radius:12px;padding:12px 16px;margin-top:16px}
+.callout.good{background:var(--goodbg)}
+.callout.hot{background:var(--hotbg)}
+.cards{display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.card p{margin:0;color:#2b3443}
+.keys{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px 16px 38px;margin:0}
+.keys li{margin:.35em 0}
+.keys.tight{border:0;padding:0 0 0 20px}
+.route{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.route li{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.route li div{display:flex;flex-direction:column}
+.route li span:not(.dot){font-size:13px;color:var(--ink2)}
+.route .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.route .mastered .dot{background:#2f9e78}.route .review .dot{background:var(--amber)}.route .full .dot{background:var(--hot)}
+.evchip{display:inline-block;margin-top:10px;background:var(--amberbg);border:1px solid #ecd9ae;color:#7a5413;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:600}
+.evchip.static{margin:0;padding:1px 8px;cursor:default}
+.evbox{margin-top:8px;background:var(--amberbg);border-radius:10px;padding:10px 14px;font-size:14px}
+.evbox p{margin:0 0 .3em}
+@media (max-width:620px){.node .nlab{display:none}.node{justify-content:center}#vitals .bar{gap:12px;font-size:12px}.vt span{font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><span class="brand"><span id="brandShort"></span><small id="brandSub"></small></span><span id="mode"></span><span id="branchTag"></span></div>
+  <ol id="map" aria-label="Sections"></ol>
+  <div id="vitals" hidden><div class="bar" id="vitalsBar" aria-label="Patient vitals">
+    <span id="clock"></span>
+  </div></div>
+</header>
+<main><div id="app"></div></main>
+<script>
+/* Malignant Hyperthermia microlearning — content + question bank
+   Policy anchors: CP3-308 (Malignant Hyperthermia), CP4-156 Attachment A (IV Therapy Administration).
+   Rule: teach the policy; evidence differences live in EVIDENCE footnotes.
+   Item fields: id, s (section), b (branch: both|periop|icu), q, o (options), a (correct index), why, ref, ev (evidence key, optional)
+*/
+window.MODULE = {
+  meta: {
+    title: "Malignant Hyperthermia: Recognize. Mobilize. Reverse.",
+    short: "MH", sub: "Recognize · Mobilize · Reverse",
+    lede: "A rare emergency where the first five minutes decide the outcome.",
+    version: "1.0.0 (draft for SME review)",
+    policyDate: "CP3-308 rev. 11/20/2025; CP4-156 Att. A rev. 11/10/2026",
+    hotline: "1-800-644-9737",
+    pharmacyExt: "x28800"
+  },
+
+  config: {
+    pretestPerSection: 2,      // draws per section in the pretest
+    freshChecksFull: 2,        // new items added when a section opens fully
+    freshChecksReview: 1,      // new items added when a section opens for review
+    sureLevels: ["sure"],      // which confidence levels count as "confident"
+    extraOnMiss: 1,            // per section: extra fresh item added when a check is missed on first try
+    sendScore: false           // send first-attempt % to the LMS? Off: a mastery threshold could fail learners
+                               // even though completion = every item eventually correct.
+  },
+
+  vitals: [
+    { k: "HR", label: "HR", hi: 110 },
+    { k: "ETCO2", label: "ETCO₂", hi: 45 },
+    { k: "Temp", label: "TEMP", hi: 37.9 },
+    { k: "K", label: "K⁺", hi: 5.5 }
+  ],
+
+  pocket: {
+    both: ["Rising ETCO₂ + tachycardia after a trigger = think MH. Fever is late.",
+           "MH Hotline 1-800-644-9737. Assign roles.",
+           "Dantrolene 2.5 mg/kg rapid IV push; 20 mg vial + 60 mL sterile water each.",
+           "Cool if > 38 °C (iced NS, not LR). Treat K⁺. No CCBs.",
+           "ICU ≥ 24 h. About 25% recur."],
+    periop: ["Stop the trigger. 100% O₂. Code Blue. MH cart + the MHAUS chart on top of it."],
+    icu: ["Stop the trigger. 100% O₂. Code Blue. Main Pharmacy x28800 brings dantrolene + chilled saline."]
+  },
+
+  confidence: [
+    { key: "sure",   label: "I'm sure" },
+    { key: "think",  label: "I think so" },
+    { key: "guess",  label: "Guessing" }
+  ],
+
+  branches: {
+    periop: { label: "Peri-op & Procedural", sub: "OR · PACU · Same Day Surgery · IR · GI · Cath Lab · Bronch · EP" },
+    icu:    { label: "ICU & Stepdown",       sub: "All adult ICUs · Float Pool ICU · Stepdown" }
+  },
+
+  sections: [
+    { id: "s1", n: 1, title: "Recognize", tag: "What it is, who's at risk, what it looks like" },
+    { id: "s2", n: 2, title: "Mobilize",  tag: "First moves and who brings what" },
+    { id: "s3", n: 3, title: "Dantrolene", tag: "Dose, mix, push, watch" },
+    { id: "s4", n: 4, title: "Treat the cascade", tag: "Cool, correct K+, protect the kidneys" },
+    { id: "s5", n: 5, title: "After the crisis", tag: "The next 24 hours and beyond" }
+  ],
+
+  /* Unfolding case — one beat per section, per branch. vitals shown in the strip. */
+  cases: {
+    periop: {
+      intro: "Mr. R, 34, 80 kg, lap appendectomy. RSI with succinylcholine, maintained on sevoflurane. You're the circulating RN.",
+      beats: {
+        s1: { clock: "+20 min", v: { HR: 118, ETCO2: 52, Temp: "37.4", K: "—" },
+              text: "Anesthesia mentions the jaw was tight after the succinylcholine. Twenty minutes in, ETCO₂ has climbed from 38 to 52 even though they've turned up the minute ventilation. HR is 118. Temp still looks normal." },
+        s2: { clock: "+22 min", v: { HR: 124, ETCO2: 58, Temp: "37.6", K: "—" },
+              text: "The anesthesiologist says it out loud: \"I think this is MH.\" Everyone looks at you. What happens in the next two minutes matters most." },
+        s3: { clock: "+25 min", v: { HR: 128, ETCO2: 61, Temp: "37.9", K: "—" },
+              text: "MH cart is in the room. Mr. R weighs 80 kg. Someone has to do the math and someone has to start mixing — fast." },
+        s4: { clock: "+35 min", v: { HR: 132, ETCO2: 55, Temp: "38.9", K: "6.8" },
+              text: "First dantrolene doses are in. ABG back: pH 7.12, K+ 6.8, peaked T waves on the monitor. Temp is now 38.9 °C." },
+        s5: { clock: "+90 min", v: { HR: 96, ETCO2: 41, Temp: "37.8", K: "4.9" },
+              text: "He's turning the corner: ETCO₂ 41, HR 96, rigidity easing. Surgery is closed. Now it's about where he goes and what happens next." }
+      }
+    },
+    icu: {
+      intro: "Ms. K, 58, 70 kg, CTICU day 1 after CABG. Extubated this morning, re-intubated at the bedside for hypoxemia using succinylcholine. You're her nurse.",
+      beats: {
+        s1: { clock: "+15 min", v: { HR: 126, ETCO2: 58, Temp: "37.6", K: "—" },
+              text: "Fifteen minutes after the re-intubation, ETCO₂ is 58 and climbing even after RT bumps the rate. HR 126. Her jaw and arms feel stiff. Temp is unimpressive — 37.6 °C." },
+        s2: { clock: "+18 min", v: { HR: 132, ETCO2: 64, Temp: "37.9", K: "—" },
+              text: "The fellow says: \"This could be MH.\" There is no MH cart on your unit. You have about a minute to set the response in motion." },
+        s3: { clock: "+24 min", v: { HR: 134, ETCO2: 66, Temp: "38.2", K: "—" },
+              text: "Pharmacy arrives with dantrolene and chilled saline. Ms. K weighs 70 kg. The code team is asking you for the dose." },
+        s4: { clock: "+34 min", v: { HR: 138, ETCO2: 57, Temp: "39.0", K: "6.5" },
+              text: "First doses are in. ABG: pH 7.15, K+ 6.5, runs of PVCs. Temp 39.0 °C. Urine in the Foley is turning dark." },
+        s5: { clock: "+9 hr", v: { HR: 112, ETCO2: 49, Temp: "38.4", K: "4.6" },
+              text: "She stabilized after the crisis. Now it's hour 9. She's on maintenance dantrolene — and her temp is drifting up, ETCO₂ is creeping, and her thighs feel tight." }
+      }
+    }
+  },
+
+  /* Teaching content. full = shown when section opens fully; keys = reinforcement card (shown for full + review). */
+  teach: {
+    s1: {
+      both: [
+        { h: "What it is", p: "MH is an inherited disorder of calcium release in skeletal muscle. Triggers push calcium out of storage and the muscle goes hypermetabolic: more CO₂, more heat, more acid, more potassium. Untreated, it kills; with fast dantrolene, mortality has dropped from about 70% to under 10%." },
+        { h: "Triggers — and the safe list", p: "Triggers: volatile anesthetics (sevoflurane, desflurane, isoflurane, halothane, enflurane) and succinylcholine. Safe: propofol-based IV anesthesia and non-depolarizing paralytics like rocuronium and vecuronium." },
+        { h: "Who's at risk", p: "Anyone with a personal or family history of MH or an unexplained anesthesia reaction (fever, rigidity, death under anesthesia). Associated myopathies: central core disease, King-Denborough syndrome, multiminicore disease, STAC3 disorder. Inherited autosomal dominant — half of a carrier's children." },
+        { h: "Early vs. late", p: "Early: unexplained rising ETCO₂ (often the first sign), tachycardia, tachypnea if breathing spontaneously, masseter spasm, unstable BP, mixed acidosis. Late: high temperature, generalized rigidity, dark urine (myoglobin), arrhythmias, DIC, cardiac arrest. Don't wait for the fever." },
+        { h: "Mimics", p: "Neuroleptic malignant syndrome, periodic paralysis, myotonic syndromes, osteogenesis imperfecta. Duchenne/Becker patients can get life-threatening hyperkalemia and rhabdo with succinylcholine — dangerous, but not necessarily MH." }
+      ],
+      periop: [ { h: "Your vantage point", p: "You'll often see it first on the capnograph and the heart rate, sometimes right after a succinylcholine-induced jaw that won't open. Say it out loud early." } ],
+      icu:    [ { h: "Where MH shows up in the ICU", p: "Two doors in: a patient arriving from the OR soon after a volatile anesthetic (most crises start within about an hour, rarely later), and succinylcholine given for a bedside intubation. If you see rising ETCO₂ on the vent that more ventilation doesn't fix, think MH before you think \"rewarming.\"" } ],
+      keys: ["Triggers = volatile anesthetics + succinylcholine. Propofol and rocuronium/vecuronium are safe.", "Earliest sign is usually unexplained rising ETCO₂, with tachycardia.", "Fever is LATE. Don't wait for it.", "Ask about personal/family anesthesia reactions and associated myopathies."]
+    },
+    s2: {
+      periop: [
+        { h: "Stop the trigger", p: "Stop anesthesia and surgery immediately. Turn off the volatile, no more succinylcholine (propofol or another non-triggering anesthetic can be used). Ventilate with 100% O₂ by Ambu bag while the machine is changed or flushed at high flows. Charcoal filters get replaced every hour." },
+        { h: "Get help in the room", p: "Activate the Code Blue response (CP3-123). Bring the MH cart and ice/slush. Follow the MHAUS chart on top of the cart. Designate one person to call the MH Hotline: 1-800-644-9737." },
+        { h: "Assign roles", p: "Documentation, mixing dantrolene, cooling, giving drugs, drawing labs, lines/procedures, vitals and urine output. Someone also completes the AMRA form for the MH registry. The patient is stabilized before transport — no early dash to the ICU." }
+      ],
+      icu: [
+        { h: "There's no MH cart on your unit", p: "Inpatient path per CP3-308: call a Code Blue and call Main Pharmacy at x28800 to bring dantrolene and chilled saline. Bring the crash cart to the bedside." },
+        { h: "Start before the dantrolene lands", p: "Stop any trigger, hyperventilate with 100% O₂, establish large-bore IV access, start cooling if temp is over 38 °C, and get labs ready (ABG, K+, CK, myoglobin, coags)." },
+        { h: "Call for backup", p: "Designate one person to call the MH Hotline: 1-800-644-9737. Assign roles the same way the OR does: dantrolene mixing, drug administration, cooling, labs, documentation. Stabilize before any transport." }
+      ],
+      keys: ["Stop the trigger, 100% O₂, call for help.", "Peri-op: Code Blue + MH cart + MHAUS chart on the cart. Inpatient: Code Blue + Main Pharmacy x28800 brings dantrolene and chilled saline.", "One person calls the MH Hotline: 1-800-644-9737.", "Assign roles. Stabilize before transport."]
+    },
+    s3: {
+      both: [
+        { h: "The dose", p: "2.5 mg/kg rapid IV push through a large-bore IV. Repeat until the signs settle — falling ETCO₂, easing rigidity, slowing heart rate — up to the policy total of 10 mg/kg.", ev: "e1" },
+        { h: "The mix (this is the labor)", p: "Keck stocks 20 mg vials. Each vial gets 60 mL of sterile water for injection without preservative — never saline or dextrose. Shake until clear; if it's stubborn, warm the vial under tap water. In dire circumstances, giving it through a blood filter can remove crystals.", ev: "e3" },
+        { h: "Do the math out loud", p: "70 kg × 2.5 mg/kg = 175 mg → 9 vials → about 540 mL of sterile water. 80 kg = 200 mg → 10 vials → 600 mL. One initial dose can take several people mixing at once. That's why it's a role." },
+        { h: "Handle with care", p: "Dantrolene is a vesicant — use a large-bore line and watch for extravasation. Avoid calcium channel blockers while dantrolene is on board." }
+      ],
+      keys: ["2.5 mg/kg rapid IV push, large-bore IV. Repeat to effect; policy total 10 mg/kg.", "Each 20 mg vial + 60 mL preservative-free sterile water. Not NS, not D5W.", "It's working when ETCO₂ falls, rigidity eases and HR slows.", "Vesicant. No calcium channel blockers with dantrolene."]
+    },
+    s4: {
+      both: [
+        { h: "Breathe it off", p: "Hyperventilate with 100% O₂ — 8–10 L/min by Ambu bag initially." },
+        { h: "Cool — only if over 38 °C", p: "Iced normal saline IV, 15 mL/kg × 3 depending on volume status — NOT lactated Ringer's. Lavage of stomach, bladder, rectum or open cavities with iced saline. Surface cooling with ice; an ice-water bath is best.", ev: "e2" },
+        { h: "Hyperkalemia kills first", p: "Sodium bicarbonate 1–2 mEq/kg stat until the gas is back (watch for hypokalemia afterward). Regular insulin 10 units with 25–50 mL D50. Calcium chloride 10 mg/kg over 2 minutes. Furosemide 0.5–1 mg/kg (max 20 mg). Refractory: albuterol, dialysis, ECMO in arrest." },
+        { h: "Arrhythmias", p: "Correct the acidosis and potassium. Lidocaine 1–1.5 mg/kg load (then 0.5–0.75 mg/kg, max 3 doses or 3 mg/kg). Do NOT give calcium channel blockers or digoxin." },
+        { h: "Protect the kidneys", p: "Myoglobin wrecks kidneys. Aim for urine output over 1 mL/kg/hr. Diurese and alkalinize the urine with bicarbonate if CK or K+ rise fast or urine output drops below 0.5 mL/kg/hr. Monitor HR, core temp, ETCO₂, minute ventilation, gases, K+, CK, urine myoglobin, coags." }
+      ],
+      keys: ["Hyperventilate with 100% O₂.", "Cool only if > 38 °C: iced NS (not LR), lavage, surface.", "K+: bicarb 1–2 mEq/kg, insulin 10 units + D50, CaCl 10 mg/kg.", "Lidocaine for arrhythmias; no CCBs, no digoxin.", "Urine output > 1 mL/kg/hr."]
+    },
+    s5: {
+      both: [
+        { h: "It can come back", p: "About 25% recur, so every MH patient goes to the ICU for at least 24 hours. Recrudescence looks like the original: rigidity, hypercarbia, hyperthermia, acidosis.", ev: "e5" },
+        { h: "Paper trail and people", p: "Document drugs, start/stop times, response, skin and temperatures before, during and after. Add fluorinated inhalational agents and succinylcholine to the allergy list. Tell every downstream team. Counsel patient and family, refer to MHAUS; fulminant episodes get an RYR1 genetic screen." }
+      ],
+      periop: [
+        { h: "The MH-susceptible patient you'll see again", p: "Before the case: the anesthesia workstation is flushed (10 to more than 90 minutes) or fitted with charcoal filters after a 90-second high-flow flush. Non-triggering anesthetic. Dantrolene prophylaxis is not necessary." },
+        { h: "Recovering the susceptible patient", p: "After an uneventful non-triggering anesthetic: at least 1 hour in Phase 1 with vitals every 15 minutes, plus 1 more hour in Phase 2. Outpatients can go home the same day if the anesthetic was uneventful." },
+        { h: "Hand off to the ICU", p: "Transport only when stable. Hand off the total dantrolene given, the time of the last dose, temperature trend, K+ and CK, urine output and urine color." }
+      ],
+      icu: [
+        { h: "Maintenance dantrolene", p: "1 mg/kg every 4–6 hours, or an infusion of 0.25 mg/kg/hr, for at least 24 hours (max 10 mg/kg). Can be stopped, or spaced to every 8 or 12 hours, once the patient is hemodynamically stable, normothermic, with normal urine output and no rigidity.", ev: "e4" },
+        { h: "What you watch", p: "Vitals and labs frequently in the first 24 hours. Labs every 8 hours: pH, lactate, K+, electrolytes, CK. Coags for DIC. Urine output above 2 mL/kg/hr with fluids and diuretics; consider bicarbonate infusion for high CK or signs of rhabdo." },
+        { h: "Complications", p: "Change in neuro status, dysrhythmias, pulmonary edema, renal dysfunction, DIC, liver dysfunction, muscle weakness, and compartment syndrome from rhabdomyolysis. Watch the IV site — dantrolene is a vesicant." }
+      ],
+      keys: ["ICU for at least 24 hours: about 25% recur.", "Add volatile agents + succinylcholine to the allergy list; counsel family; MHAUS referral.", "ICU: dantrolene 1 mg/kg q4–6h (or 0.25 mg/kg/hr) ≥ 24 h; labs q8h; UO > 2 mL/kg/hr.", "Peri-op: susceptible patient = flushed machine, non-triggering anesthetic, 1 h Phase 1 + 1 h Phase 2."]
+    }
+  },
+
+  evidence: {
+    e1: { t: "Beyond 10 mg/kg", p: "MHAUS crisis guidance repeats 2.5 mg/kg until symptoms resolve and notes that large cumulative doses (> 10 mg/kg) are occasionally needed; if large doses don't work, consider another diagnosis. CP3-308 sets 10 mg/kg as the total. Follow policy and the provider's orders.", src: "MHAUS, Managing a Crisis (mhaus.org); MD Anderson MH clinical management algorithm" },
+    e2: { t: "When to start and stop cooling", p: "CP3-308 starts active cooling above 38 °C and lists iced IV saline, lavage (stomach, bladder, rectum, open cavities) and surface cooling. Current MHAUS crisis guidance cools when core temperature is above 39 °C, or lower if it is rising fast, and stops once it falls below 38 °C to avoid overshooting into hypothermia. That MHAUS page names no specific cooling methods, so it neither endorses nor rules out lavage. Follow policy and the team's direction.", src: "MHAUS, Managing a Crisis (mhaus.org); AACN, \"It's Getting Hot in Here\" (aacn.org)" },
+    e3: { t: "Reconstituted dantrolene", p: "Product labeling cited by MHAUS says reconstituted dantrolene should be used within 6 hours. Relevant to maintenance dosing in the ICU.", src: "MHAUS, Dantrolene Administration After an MH Event" },
+    e4: { t: "Taper criteria", p: "MHAUS lists the criteria for stopping or spacing maintenance dantrolene as metabolic stability for 24 hours, core temperature < 38 °C, CK continuing to decrease, no myoglobinuria, and no rigidity. CP3-308's list doesn't mention CK trend.", src: "MHAUS, Dantrolene Administration After an MH Event" },
+    e5: { t: "How long in the ICU", p: "CP3-308 says at least 24 hours. Some MHAUS material recommends ICU monitoring for at least 36 hours after an MH event. Follow policy and the team's plan.", src: "MHAUS, Post-operative Procedure (mhaus.org)" }
+  },
+
+  bank: [
+    /* ---------- S1 Recognize ---------- */
+    { id: "a1", s: "s1", b: "both", q: "Under anesthesia, which finding is usually the FIRST sign of malignant hyperthermia?",
+      o: ["Core temperature above 39 °C", "Unexplained rising ETCO₂ that more ventilation doesn't fix", "Tea-colored urine", "Low potassium"], a: 1,
+      why: "Hypercarbia (rising ETCO₂), tachycardia and tachypnea are usually the presenting signs. Temperature is a late sign — waiting for fever loses the window.", ref: "CP3-308, Definitions #8" },
+    { id: "a2", s: "s1", b: "both", q: "Which pair are MH triggering agents?",
+      o: ["Propofol and rocuronium", "Sevoflurane and succinylcholine", "Nitrous oxide and vecuronium", "Midazolam and fentanyl"], a: 1,
+      why: "The halogenated volatile anesthetics (sevoflurane, desflurane, isoflurane, halothane, enflurane) and succinylcholine are the triggers. Propofol and non-depolarizing paralytics are safe.", ref: "CP3-308, Definitions #4, #6" },
+    { id: "a3", s: "s1", b: "both", q: "A patient with known MH susceptibility needs general anesthesia. Per policy, what's the preferred approach?",
+      o: ["Sevoflurane with prophylactic dantrolene", "Propofol-based IV anesthetic with a non-depolarizing paralytic", "Succinylcholine for intubation, then low-dose desflurane", "Cancel — MH-susceptible patients can't have general anesthesia"], a: 1,
+      why: "A propofol-based IV anesthetic is preferred, and rocuronium/vecuronium are safe. Prophylactic dantrolene is not necessary.", ref: "CP3-308, Definitions #6; Management of Susceptible Patients" },
+    { id: "a4", s: "s1", b: "both", q: "During admission history, which answer should make you flag MH risk to anesthesia?",
+      o: ["\"My uncle had a high fever and went stiff during surgery.\"", "\"I get nauseous after anesthesia.\"", "\"I'm allergic to penicillin.\"", "\"I get motion sickness.\""], a: 0,
+      why: "MH is inherited (autosomal dominant). A family history of an unexplained fever, rigidity or death under anesthesia is a red flag. So are central core disease, King-Denborough, multiminicore disease and STAC3 disorder.", ref: "CP3-308, Background; Definitions #2, #5" },
+    { id: "a5", s: "s1", b: "both", q: "Which of these is a LATE sign of MH?",
+      o: ["Masseter spasm", "Tachycardia", "Hyperthermia with myoglobinuria", "Rising ETCO₂"], a: 2,
+      why: "Late signs: rising temperature, generalized rigidity, myoglobinuria with renal failure, arrhythmias, DIC. Masseter spasm, tachycardia and rising ETCO₂ are early.", ref: "CP3-308, Definitions #8a–b" },
+    { id: "a6", s: "s1", b: "both", q: "Which condition can look like MH and belongs on the differential?",
+      o: ["Neuroleptic malignant syndrome", "Hypoglycemia", "Vasovagal syncope", "Atelectasis"], a: 0,
+      why: "Policy lists neuroleptic malignant syndrome, periodic paralysis, myotonic syndromes and osteogenesis imperfecta as conditions that may resemble MH.", ref: "CP3-308, Definitions #5" },
+    { id: "a7", s: "s1", b: "icu", q: "In the ICU, which bedside event is the most likely MH trigger?",
+      o: ["Starting a propofol infusion", "Succinylcholine for an emergent intubation", "Dexmedetomidine for sedation", "Rocuronium for intubation"], a: 1,
+      why: "Succinylcholine is a trigger and is given in the ICU for intubation. Propofol, dexmedetomidine and rocuronium are not triggers.", ref: "CP3-308, Definitions #4; CP4-156 Att. A (succinylcholine)" },
+    { id: "a8", s: "s1", b: "icu", q: "A post-op patient arrives 40 minutes after a sevoflurane anesthetic. On the vent, ETCO₂ keeps climbing despite a higher rate, HR is rising, temp is 37.9 °C. Best read?",
+      o: ["Normal rewarming — recheck in an hour", "Possible MH — escalate now; temperature is a late sign", "Pain — give an opioid and reassess", "Wait for a temperature above 39 °C before calling"], a: 1,
+      why: "Unexplained hypercarbia with tachycardia after a trigger is MH until proven otherwise. Temperature rise is a late finding.", ref: "CP3-308, Definitions #8" },
+    { id: "a9", s: "s1", b: "periop", q: "After succinylcholine, the anesthesiologist can't open the patient's jaw (masseter spasm). What's the right mindset?",
+      o: ["Expected — give more succinylcholine", "Possible early MH sign — watch ETCO₂ and HR closely and be ready to get the MH cart", "Turn the warming blanket up", "Proceed; it only matters if a fever develops"], a: 1,
+      why: "Masseter spasm/trismus is listed as an early sign. Pair it with ETCO₂ and HR trends and be ready to move.", ref: "CP3-308, Definitions #8a" },
+
+    /* ---------- S2 Mobilize ---------- */
+    { id: "b1", s: "s2", b: "periop", q: "MH is suspected mid-case. Per policy, what happens FIRST?",
+      o: ["Give acetaminophen and start a cooling blanket", "Stop anesthesia and surgery: turn off the volatile, no more succinylcholine, ventilate with 100% O₂", "Transfer to ICU", "Wait for the ABG to confirm"], a: 1,
+      why: "\"Stop anesthesia and surgery immediately.\" Discontinue the triggers, ventilate with 100% O₂ by Ambu bag, change or flush the machine.", ref: "CP3-308, Procedure 1.a.i" },
+    { id: "b2", s: "s2", b: "periop", q: "In a peri-op or procedural area, where do you find the step-by-step MH crisis guide to follow?",
+      o: ["Only in the online policy library", "The MHAUS chart on top of each MH cart", "Taped inside the crash cart", "Pharmacy keeps it"], a: 1,
+      why: "Policy directs staff to follow the MHAUS chart on the top of each MH cart and designate someone to call the hotline.", ref: "CP3-308, Procedure (header)" },
+    { id: "b3", s: "s2", b: "periop", q: "Activated charcoal filters are placed on the anesthesia circuit during an MH crisis. How often are they replaced?",
+      o: ["Every hour", "Every 4 hours", "Only once", "Never"], a: 0,
+      why: "The filters saturate; policy says replace them every hour.", ref: "CP3-308, Procedure 1.a.i" },
+    { id: "b4", s: "s2", b: "periop", q: "Which is NOT one of the MH crisis roles your team should assign?",
+      o: ["Mixing dantrolene", "Cooling", "Documentation", "Moving the patient to the ICU right away, before stabilizing"], a: 3,
+      why: "Assign roles for documentation, mixing dantrolene, cooling, giving drugs, labs, lines/procedures and vitals/urine output. The patient must be stabilized before transport.", ref: "CP3-308, Procedure 1.a.ii; #11" },
+    { id: "b5", s: "s2", b: "periop", q: "MH in a procedural room. Which response matches policy?",
+      o: ["Code Blue only if the patient arrests", "Activate Code Blue, bring the MH cart to the room, and call the MH Hotline", "Call the MH Hotline only", "Call pharmacy and wait"], a: 1,
+      why: "Policy: activate the Code Blue response, bring the MH cart to the OR/procedure room, and call the MHAUS hotline.", ref: "CP3-308, Procedure 1.a.iii–iv" },
+    { id: "b6", s: "s2", b: "icu", q: "MH is suspected on an inpatient unit. Per CP3-308, what are your first calls?",
+      o: ["Code Blue, then Main Pharmacy (x28800) to bring dantrolene and chilled saline", "Send someone to the OR to borrow an MH cart", "Page anesthesia and wait for them to decide", "Enter a dantrolene order and wait for it to be verified"], a: 0,
+      why: "Inpatient areas: call a Code Blue and call Main Pharmacy (x28800) to bring dantrolene and chilled saline. Bring the crash cart to the bedside.", ref: "CP3-308, Procedure 1.b" },
+    { id: "b7", s: "s2", b: "icu", q: "On an inpatient unit, who brings the dantrolene to the bedside?",
+      o: ["The unit's MH cart", "Pharmacy", "The rapid response nurse from PACU", "The anesthesia tech"], a: 1,
+      why: "Policy assigns pharmacy to bring dantrolene (and chilled saline) to inpatient bedsides.", ref: "CP3-308, Procedure 1.b.i.2" },
+    { id: "b8", s: "s2", b: "icu", q: "While you wait for pharmacy to arrive with dantrolene, what should the team already be doing?",
+      o: ["Nothing — treatment starts with dantrolene", "Stop the trigger, hyperventilate with 100% O₂, get large-bore IV access, start cooling if temp > 38 °C", "Give acetaminophen and recheck temp in 30 minutes", "Start dantrolene diluted in normal saline from floor stock"], a: 1,
+      why: "Hyperventilation, cooling (if > 38 °C) and IV access don't need to wait for dantrolene. Dantrolene is never diluted in saline.", ref: "CP3-308, Procedure #2–4" },
+    { id: "b9", s: "s2", b: "both", q: "What's the MH Hotline number someone should be designated to call?",
+      o: ["1-800-644-9737", "1-800-222-1222", "1-888-274-7899", "x28800"], a: 0,
+      why: "MH Emergency Hotline: 1-800-644-9737 (1-800-MH-HYPER). 1-800-222-1222 is Poison Control; 1-888-274-7899 is the North American MH Registry; x28800 is Main Pharmacy.", ref: "CP3-308, Definitions #7; Procedure (header)" },
+    { id: "b10", s: "s2", b: "both", q: "The patient is in active MH and the team wants to move to a bigger space. Per policy?",
+      o: ["Move now — the ICU has more resources", "Stabilize first; transport only once stable", "Move only if the temp is above 40 °C", "Move as soon as the first dantrolene dose is in"], a: 1,
+      why: "\"Patient must be stabilized prior to transporting.\"", ref: "CP3-308, Procedure #11" },
+
+    /* ---------- S3 Dantrolene ---------- */
+    { id: "c1", s: "s3", b: "both", q: "What's the initial dantrolene dose for an MH crisis?",
+      o: ["1 mg/kg slow IV over 1 hour", "2.5 mg/kg rapid IV push through a large-bore IV", "10 mg/kg as a single bolus", "0.25 mg/kg/hr infusion"], a: 1,
+      why: "2.5 mg/kg by rapid IV push via a large-bore IV, repeated as needed. 1 mg/kg and 0.25 mg/kg/hr are post-crisis maintenance doses.", ref: "CP3-308, Procedure #2; CP4-156 Att. A (dantrolene)" },
+    { id: "c2", s: "s3", b: "both", q: "How is each 20 mg vial of dantrolene reconstituted?",
+      o: ["60 mL of sterile water for injection without preservative", "60 mL of normal saline", "20 mL of D5W", "60 mL of bacteriostatic water"], a: 0,
+      why: "Each 20 mg vial gets 60 mL of preservative-free sterile water — not saline or dextrose solutions, not bacteriostatic water.", ref: "CP3-308, Equipment; Procedure #2" },
+    { id: "c3", s: "s3", b: "both", q: "Your patient weighs 70 kg. How many 20 mg dantrolene vials make the initial dose?",
+      o: ["4 vials", "7 vials", "9 vials", "18 vials"], a: 2,
+      why: "70 kg × 2.5 mg/kg = 175 mg. 175 ÷ 20 = 8.75, so 9 vials — about 540 mL of sterile water to mix.", ref: "CP3-308, Procedure #2" },
+    { id: "c4", s: "s3", b: "both", q: "Your patient weighs 80 kg. How many 20 mg vials, and how much sterile water, for the initial dose?",
+      o: ["8 vials, 480 mL", "10 vials, 600 mL", "10 vials, 200 mL", "20 vials, 1,200 mL"], a: 1,
+      why: "80 kg × 2.5 mg/kg = 200 mg = 10 vials × 60 mL = 600 mL.", ref: "CP3-308, Procedure #2" },
+    { id: "c5", s: "s3", b: "both", q: "Which findings tell you the dantrolene is working?",
+      o: ["Rising ETCO₂ and rising HR", "Falling ETCO₂, easing rigidity, slowing HR", "Higher urine output only", "Temperature normal within 5 minutes"], a: 1,
+      why: "Repeat doses until the signs of MH disappear: decreased ETCO₂, decreased rigidity, decreased heart rate.", ref: "CP3-308, Procedure #2" },
+    { id: "c6", s: "s3", b: "both", q: "Per CP3-308, dantrolene boluses are repeated until signs resolve, up to what total dose?",
+      o: ["2.5 mg/kg", "5 mg/kg", "10 mg/kg", "There is no limit in policy"], a: 2,
+      why: "Policy: 2.5 mg/kg doses may be repeated up to a total of 10 mg/kg until the signs of MH disappear.", ref: "CP3-308, Procedure #2; CP4-156 Att. A", ev: "e1" },
+    { id: "c7", s: "s3", b: "both", q: "Which drug class should you avoid while dantrolene is being given?",
+      o: ["Beta-blockers", "Calcium channel blockers", "Benzodiazepines", "Opioids"], a: 1,
+      why: "Policy says avoid calcium channel blockers when dantrolene is being given (and lists them, with digoxin, under DO NOT GIVE).", ref: "CP3-308, Procedure #6, #10" },
+    { id: "c8", s: "s3", b: "both", q: "The dantrolene in a vial won't dissolve. What does policy say to do?",
+      o: ["Add 10 mL of normal saline", "Warm the vial under tap water and shake until clear", "Give it cloudy — it still works", "Discard and wait for a new shipment"], a: 1,
+      why: "Vials can be warmed under tap water and shaken until clear. In dire circumstances, giving it through a blood filter to remove crystals may be lifesaving.", ref: "CP3-308, Procedure #2", ev: "e3" },
+    { id: "c9", s: "s3", b: "both", q: "Why does dantrolene go through a large-bore IV with close site checks?",
+      o: ["It's a vesicant — extravasation can damage tissue", "It precipitates in all IV tubing", "It must be given intra-arterially", "It's only stable for 1 minute"], a: 0,
+      why: "CP4-156 lists dantrolene as a vesicant: avoid extravasation, preferably give through a large-bore IV.", ref: "CP4-156 Att. A (dantrolene)" },
+
+    /* ---------- S4 Treat the cascade ---------- */
+    { id: "d1", s: "s4", b: "both", q: "Per CP3-308, when do you start active cooling?",
+      o: ["Always, as soon as MH is suspected", "When temperature is greater than 38 °C", "Only above 40 °C", "Only after the first dantrolene dose"], a: 1,
+      why: "Actively cool the patient if temperature is greater than 38 °C.", ref: "CP3-308, Procedure #4", ev: "e2" },
+    { id: "d2", s: "s4", b: "both", q: "Which IV fluid is used for cooling?",
+      o: ["Iced normal saline, 15 mL/kg, up to 3 times", "Iced lactated Ringer's", "Room-temperature D5W", "Iced albumin"], a: 0,
+      why: "IV iced saline (NOT Ringer's lactate) 15 mL/kg × 3, depending on comorbidities and volume status.", ref: "CP3-308, Procedure #4a" },
+    { id: "d3", s: "s4", b: "both", q: "K+ is 6.8 with peaked T waves. Which insulin/dextrose order matches policy?",
+      o: ["Regular insulin 10 units IV with 25–50 mL D50", "Regular insulin 1 unit/kg with D10 infusion", "Glargine 10 units subcut", "D50 alone"], a: 0,
+      why: "Treat hyperkalemia with regular insulin 10 units plus 25–50 mL D50 as an IV bolus, along with calcium chloride and furosemide.", ref: "CP3-308, Procedure #8a" },
+    { id: "d4", s: "s4", b: "both", q: "Before the blood gas is back, what bicarbonate does policy call for?",
+      o: ["None until the ABG returns", "Sodium bicarbonate 1–2 mEq/kg IV stat", "A 150 mEq/L infusion at 10 mL/hr", "Oral bicarbonate"], a: 1,
+      why: "Give sodium bicarbonate 1–2 mEq/kg IV stat until gas values are available. It helps reverse severe hyperkalemia — then watch for hypokalemia.", ref: "CP3-308, Procedure #7" },
+    { id: "d5", s: "s4", b: "both", q: "What's the urine output goal during the acute crisis?",
+      o: ["> 0.25 mL/kg/hr", "> 0.5 mL/kg/hr", "> 1 mL/kg/hr", "Not monitored during the crisis"], a: 2,
+      why: "Induce diuresis for urine output greater than 1 mL/kg/hr, and alkalinize the urine if CK/K+ rise fast or output falls below 0.5 mL/kg/hr — myoglobin damages kidneys.", ref: "CP3-308, Procedure #9" },
+    { id: "d6", s: "s4", b: "both", q: "Ventricular ectopy during the crisis. Which antiarrhythmic approach matches policy?",
+      o: ["Diltiazem bolus", "Correct acidosis and K+, and give lidocaine 1–1.5 mg/kg if needed", "Digoxin load", "Verapamil"], a: 1,
+      why: "Treat acidosis and hyperkalemia first; lidocaine is the antiarrhythmic listed. Calcium channel blockers (diltiazem, verapamil) and digoxin are on the DO NOT GIVE list.", ref: "CP3-308, Procedure #6, #10" },
+    { id: "d7", s: "s4", b: "both", q: "How should the patient be ventilated during the crisis?",
+      o: ["Usual settings — don't overreact", "Hyperventilate with 100% O₂ (8–10 L/min by Ambu bag initially)", "Room air to avoid oxygen toxicity", "Lower the rate to let CO₂ settle"], a: 1,
+      why: "Hyperventilate with 100% O₂, 8–10 L/min flows by Ambu bag initially, to blow off the CO₂ the muscle is producing.", ref: "CP3-308, Procedure #3" },
+    { id: "d8", s: "s4", b: "both", q: "Which calcium dose does policy list for hyperkalemia in MH?",
+      o: ["Calcium chloride 10 mg/kg IV over 2 minutes", "Calcium gluconate 10 g IV push", "No calcium — it's contraindicated", "Calcium chloride 1 g every 5 minutes until K+ normalizes"], a: 0,
+      why: "Calcium chloride 10 mg/kg IV over 2 minutes, alongside insulin/dextrose and furosemide.", ref: "CP3-308, Procedure #8b" },
+
+    /* ---------- S5 After the crisis ---------- */
+    { id: "e1", s: "s5", b: "both", q: "Why does every MH patient go to the ICU for at least 24 hours after the crisis?",
+      o: ["Dantrolene has to be given in an ICU forever", "About 25% risk of recurrence", "To finish the surgery later", "Routine for any anesthesia patient"], a: 1,
+      why: "Admit to ICU for at least 24 hours — there's about a 25% risk of recurrence.", ref: "CP3-308, Post-Acute #14a", ev: "e5" },
+    { id: "e2", s: "s5", b: "both", q: "What gets added to the patient's allergy list after MH?",
+      o: ["Propofol and rocuronium", "Fluorinated inhalational agents and succinylcholine", "Dantrolene", "Nothing — MH isn't an allergy"], a: 1,
+      why: "Add fluorinated inhalational agents and succinylcholine to the allergy list so the next team doesn't trigger it again.", ref: "CP3-308, Post-Acute #14l" },
+    { id: "e3", s: "s5", b: "both", q: "Which is part of follow-up after a fulminant MH episode?",
+      o: ["Nothing; MH is one-time", "Counsel patient and family, refer to MHAUS, and send an RYR1 genetic screen", "Prophylactic dantrolene before every future CT scan", "Avoid all future surgery"], a: 1,
+      why: "Counsel patient and family, refer to MHAUS, consider family testing, and send an RYR1 genetic screen after fulminant episodes.", ref: "CP3-308, Post-Acute #14e, h–k" },
+    { id: "e4", s: "s5", b: "periop", q: "An MH-susceptible patient had an uneventful non-triggering anesthetic. What recovery does policy recommend?",
+      o: ["Standard PACU stay, no special requirement", "At least 1 hour in Phase 1 (vitals q15 min) plus 1 hour in Phase 2", "Mandatory 24-hour ICU admission", "Overnight admission to stepdown"], a: 1,
+      why: "A minimum of 1 hour in Phase 1 with vitals at least every 15 minutes, and an additional 1 hour in Phase 2. Outpatients may go home the same day if uneventful.", ref: "CP3-308, Susceptible Patients #3" },
+    { id: "e5", s: "s5", b: "periop", q: "For an MH-susceptible patient, how is the anesthesia workstation prepared?",
+      o: ["No preparation needed if you skip succinylcholine", "Flushed per manufacturer (10 to > 90 minutes), or charcoal filters after a 90-second high-flow flush", "Wipe down with bleach", "Turn the vaporizer to zero"], a: 1,
+      why: "Purge trace agents: disconnect vaporizers, replace circuit/absorbent/bag and flush at ≥ 10 L/min per manufacturer — or use charcoal filters after a 90-second high-flow flush.", ref: "CP3-308, Procedure (header); Susceptible Patients #1" },
+    { id: "e6", s: "s5", b: "periop", q: "Does an MH-susceptible patient need prophylactic dantrolene before a non-triggering anesthetic?",
+      o: ["Yes, 2.5 mg/kg before induction", "Not necessary", "Yes, oral dantrolene for 3 days", "Only if over 50 years old"], a: 1,
+      why: "Prophylaxis with dantrolene is not necessary, and perioperative dantrolene isn't needed without evidence of hypermetabolism or rhabdo.", ref: "CP3-308, Susceptible Patients #1b, #2d" },
+    { id: "e7", s: "s5", b: "icu", q: "What maintenance dantrolene does policy call for after the acute crisis?",
+      o: ["None once symptoms resolve", "1 mg/kg every 4–6 hours, or 0.25 mg/kg/hr, for at least 24 hours", "2.5 mg/kg every hour for 24 hours", "10 mg/kg as a single daily dose"], a: 1,
+      why: "Dantrolene 1 mg/kg q4–6h or 0.25 mg/kg/hr by infusion for at least 24 hours (max dose 10 mg/kg).", ref: "CP3-308, Post-Acute #14b" },
+    { id: "e8", s: "s5", b: "icu", q: "Post-crisis, how often are pH, lactate, K+, electrolytes and CK followed?",
+      o: ["Once daily", "Every 8 hours", "Every 30 minutes for 24 hours", "Only if symptoms recur"], a: 1,
+      why: "Monitor vitals and labs frequently over the first 24 hours; follow labs every 8 hours (pH, lactate, K+, electrolytes, CK).", ref: "CP3-308, Post-Acute #14c" },
+    { id: "e9", s: "s5", b: "icu", q: "What's the urine output target in the post-acute phase?",
+      o: ["> 0.5 mL/kg/hr", "> 1 mL/kg/hr", "> 2 mL/kg/hr", "No target"], a: 2,
+      why: "Maintain urine output greater than 2 mL/kg/hr with hydration and diuretics; consider urine alkalinization for high CK or rhabdo.", ref: "CP3-308, Post-Acute #14f" },
+    { id: "e10", s: "s5", b: "icu", q: "When can maintenance dantrolene be stopped or spaced to every 8–12 hours?",
+      o: ["As soon as the patient is extubated", "Once hemodynamically stable, normothermic, normal urine output, and no rigidity", "After the first normal temperature", "After 6 hours, regardless"], a: 1,
+      why: "Policy: can be stopped or spaced to q8 or q12 with hemodynamic stability, normothermia, normal urine output and no muscle rigidity.", ref: "CP3-308, Post-Acute #14b.i", ev: "e4" },
+    { id: "e11", s: "s5", b: "icu", q: "Hour 9 after the crisis: temp drifting up, ETCO₂ creeping, thighs feel tight. What's happening?",
+      o: ["Expected recovery — document and continue", "Possible MH recurrence — escalate; it looks like the original crisis", "Dantrolene allergy", "Shivering from rewarming"], a: 1,
+      why: "Watch for return of MH signs: rigidity, hypercarbia, hyperthermia, acidosis. Recurrence risk is about 25%.", ref: "CP3-308, Post-Acute #14a.i" },
+    { id: "e12", s: "s5", b: "icu", q: "Tight, swollen thighs with rising CK after MH should make you think of which complication?",
+      o: ["DVT only", "Compartment syndrome from rhabdomyolysis", "Normal post-op edema", "Dantrolene extravasation"], a: 1,
+      why: "Policy lists compartment syndrome (from rhabdomyolysis) among MH complications, with AKI, DIC, pulmonary edema, dysrhythmias and neuro changes.", ref: "CP3-308, Post-Acute #14g" }
+  ]
+};
+
+</script>
+<script>
+/* Minimal SCORM 1.2 / 2004 wrapper. Finds whichever API the LMS exposes.
+   If none is found (preview mode), everything no-ops and the module still runs. */
+(function () {
+  var api = null, ver = null, n = 0, started = false;
+
+  function find(win) {
+    var tries = 0;
+    while (win && tries < 10) {
+      try {
+        if (win.API_1484_11) { ver = "2004"; return win.API_1484_11; }
+        if (win.API) { ver = "1.2"; return win.API; }
+      } catch (e) { /* cross-origin frame */ }
+      if (win.parent && win.parent !== win) { win = win.parent; tries++; } else break;
+    }
+    return null;
+  }
+  function locate() {
+    api = find(window);
+    if (!api && window.opener) api = find(window.opener);
+    if (!api && window.top && window.top.opener) api = find(window.top.opener);
+  }
+
+  function call(m12, m04) {
+    var args = Array.prototype.slice.call(arguments, 2);
+    if (!api) return "";
+    try { return ver === "2004" ? api[m04].apply(api, args) : api[m12].apply(api, args); } catch (e) { return ""; }
+  }
+  function get(k12, k04) { return call("LMSGetValue", "GetValue", ver === "2004" ? k04 : k12); }
+  function set(k12, k04, v) { return call("LMSSetValue", "SetValue", ver === "2004" ? k04 : k12, String(v)); }
+  function commit() { return call("LMSCommit", "Commit", ""); }
+
+  var S = {
+    get mode() { return api ? "SCORM " + ver : "preview"; },
+    start: function () {
+      locate();
+      if (!api) return false;
+      call("LMSInitialize", "Initialize", "");
+      started = true;
+      var c = ver === "2004" ? get("", "cmi.completion_status") : get("cmi.core.lesson_status", "");
+      if (!c || c === "not attempted" || c === "unknown") {
+        if (ver === "2004") set("", "cmi.completion_status", "incomplete");
+        else set("cmi.core.lesson_status", "", "incomplete");
+      }
+      n = parseInt(get("cmi.interactions._count", "cmi.interactions._count"), 10) || 0;
+      commit();
+      return true;
+    },
+    loadState: function () {
+      if (!api) return null;
+      var raw = get("cmi.suspend_data", "cmi.suspend_data");
+      try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    },
+    saveState: function (obj) {
+      if (!api) return;
+      set("cmi.suspend_data", "cmi.suspend_data", JSON.stringify(obj));
+      if (ver === "1.2") set("cmi.core.exit", "", "suspend"); else set("", "cmi.exit", "suspend");
+      commit();
+    },
+    /* Log one answer. id e.g. "pre_s3_c4", confidence key, correct boolean */
+    interaction: function (id, response, correct, conf, desc) {
+      if (!api) return;
+      var p = "cmi.interactions." + n + ".";
+      var safeId = (id + "_conf-" + conf).replace(/[^A-Za-z0-9_\-.]/g, "_");
+      set(p + "id", p + "id", safeId);
+      set(p + "type", p + "type", "choice");
+      if (ver === "2004") {
+        set("", p + "learner_response", response);
+        set("", p + "result", correct ? "correct" : "incorrect");
+        set("", p + "description", (desc || "").slice(0, 240) + " | confidence: " + conf);
+        set("", p + "timestamp", new Date().toISOString().replace(/\.\d+Z$/, ""));
+      } else {
+        set(p + "student_response", "", response);
+        set(p + "result", "", correct ? "correct" : "wrong");
+      }
+      n++;
+    },
+    /* rawScore is only sent when sendScore is true: an LMS mastery threshold could
+       otherwise mark a learner "failed" on first-attempt %, which isn't the completion rule. */
+    complete: function (rawScore, sendScore) {
+      if (!api) return;
+      var s = Math.round(rawScore);
+      if (ver === "2004") {
+        if (sendScore) { set("", "cmi.score.raw", s); set("", "cmi.score.min", 0); set("", "cmi.score.max", 100);
+          set("", "cmi.score.scaled", (s / 100).toFixed(2)); }
+        set("", "cmi.completion_status", "completed");
+        set("", "cmi.success_status", "passed");
+        set("", "cmi.exit", "normal");
+      } else {
+        if (sendScore) { set("cmi.core.score.raw", "", s); set("cmi.core.score.min", "", 0); set("cmi.core.score.max", "", 100); }
+        set("cmi.core.lesson_status", "", "passed");
+        set("cmi.core.exit", "", "");
+      }
+      commit();
+    },
+    finish: function () {
+      if (!api || !started) return;
+      commit();
+      call("LMSFinish", "Terminate", "");
+      started = false;
+    }
+  };
+  window.SCORM = S;
+  window.addEventListener("beforeunload", function () { S.finish(); });
+})();
+
+</script>
+<script>
+(function () {
+  var C = window.MODULE, cfg = C.config, $ = function (s) { return document.querySelector(s); };
+  var app, st;
+
+  /* ---------- helpers ---------- */
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function item(id) { for (var i = 0; i < C.bank.length; i++) if (C.bank[i].id === id) return C.bank[i]; }
+  function sec(id) { for (var i = 0; i < C.sections.length; i++) if (C.sections[i].id === id) return C.sections[i]; }
+  function pool(s) { return C.bank.filter(function (q) { return q.s === s && (q.b === "both" || q.b === st.br); }); }
+  function used() { var u = {}; st.pre.forEach(function (p) { u[p.id] = 1; }); st.plan.forEach(function (p) { if (p.id) u[p.id] = 1; }); return u; }
+  function fresh(s, k) { var u = used(); return shuffle(pool(s).filter(function (q) { return !u[q.id]; })).slice(0, k).map(function (q) { return q.id; }); }
+  function sure(c) { return cfg.sureLevels.indexOf(c) > -1; }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function save() { SCORM.saveState(st); }
+
+  /* order of options is shuffled once per item and remembered so resume is stable */
+  function order(id) {
+    st.ord = st.ord || {};
+    if (!st.ord[id]) st.ord[id] = shuffle(item(id).o.map(function (_, i) { return i; })).join("");
+    return st.ord[id].split("").map(Number);
+  }
+
+  /* ---------- chrome ---------- */
+  function chrome(beat) {
+    var b = st && st.br ? C.branches[st.br].label : "";
+    $("#branchTag").textContent = b;
+    var map = $("#map"); map.innerHTML = "";
+    C.sections.forEach(function (s) {
+      var stt = st && st.sec ? st.sec[s.id] : null;
+      var cur = st && st.plan && st.plan[st.pos] && st.plan[st.pos].s === s.id;
+      var li = document.createElement("li");
+      li.className = "node " + (stt || "pending") + (cur ? " current" : "");
+      li.innerHTML = '<span class="dot">' + s.n + '</span><span class="nlab">' + s.title + "</span>";
+      li.title = stt === "mastered" ? "Tested out" : stt === "review" ? "Quick review" : stt === "full" ? "Full section" : "";
+      map.appendChild(li);
+    });
+    var v = $("#vitals");
+    if (beat) {
+      v.hidden = false;
+      $("#clock").textContent = beat.clock;
+      C.vitals.forEach(function (vd) {
+        var k = vd.k, el = $("#v-" + k); var nv = beat.v[k];
+        if (el.textContent !== String(nv)) { el.textContent = nv; el.parentNode.classList.remove("tick"); void el.offsetWidth; el.parentNode.classList.add("tick"); }
+        el.parentNode.classList.toggle("bad", alarm(vd, nv));
+      });
+    }
+  }
+  function alarm(vd, v) {
+    var n = parseFloat(String(v).replace("\u2212", "-")); if (isNaN(n)) return false;
+    return (vd.hi !== undefined && n > vd.hi) || (vd.lo !== undefined && n < vd.lo);
+  }
+  function lastBeat() {
+    if (!st.plan) return null;
+    for (var i = st.pos; i >= 0; i--) if (st.plan[i] && st.plan[i].t === "beat") return C.cases[st.br].beats[st.plan[i].s];
+    return null;
+  }
+
+  function render(html, beat) { chrome(beat === undefined ? lastBeat() : beat); app.innerHTML = html; app.scrollTop = 0; window.scrollTo(0, 0); var h = app.querySelector("h1,h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
+
+  /* ---------- screens ---------- */
+  function intro() {
+    render(
+      '<div class="hero"><p class="eyebrow">Microlearning · about 10 minutes</p>' +
+      "<h1>" + esc(C.meta.title) + "</h1>" +
+      '<p class="lede">' + esc(C.meta.lede) + ' Start with a quick check of what you already know. Get questions right <em>and</em> be sure of them, and you skip those sections. Anything else opens up, just that section, so you only spend time where you need it.</p>' +
+      '<h2 class="small">Where do you work?</h2><div class="branches">' +
+      Object.keys(C.branches).map(function (k) {
+        return '<button class="branch" data-br="' + k + '"><strong>' + C.branches[k].label + "</strong><span>" + C.branches[k].sub + "</span></button>";
+      }).join("") + "</div>" +
+      '<p class="fine">Grounded in Keck policy ' + esc(C.meta.policyDate) + '. Where current evidence differs, you\'ll see an <span class="evchip static">Evidence note</span>.</p></div>', null);
+    app.querySelectorAll(".branch").forEach(function (b) {
+      b.onclick = function () { begin(b.getAttribute("data-br")); };
+    });
+  }
+
+  function begin(br) {
+    st = { v: 1, br: br, pre: [], pi: 0, sec: null, plan: [], pos: 0, first: {}, extra: {} };
+    C.sections.forEach(function (s) {
+      shuffle(pool(s.id)).slice(0, cfg.pretestPerSection).forEach(function (q) { st.pre.push({ id: q.id, ok: null, conf: null }); });
+    });
+    st.pre = shuffle(st.pre);
+    save();
+    caseIntro();
+  }
+
+  function caseIntro() {
+    render('<p class="eyebrow">The case</p><h1>Meet your patient</h1><p class="lede">' + esc(C.cases[st.br].intro) +
+      '</p><p>The case unfolds as you go. First, <strong>' + st.pre.length + ' quick questions</strong>, two per section. Pick an answer and say how sure you are. You won\'t see right or wrong yet, so answer honestly; that\'s how the module decides what to skip.</p>' +
+      '<div class="actions"><button class="primary" id="go">Start the check</button></div>', null);
+    $("#go").onclick = function () { st.phase = "pre"; save(); question(); };
+  }
+
+  /* shared question UI. mode: "pre" (one shot, no feedback) | "check" (answer until correct) */
+  function question() {
+    var pre = st.phase === "pre";
+    var ref = pre ? st.pre[st.pi] : st.plan[st.pos];
+    var q = item(ref.id), s = sec(q.s), ord = order(q.id);
+    var head = pre ? '<p class="eyebrow">Knowledge check · ' + (st.pi + 1) + " of " + st.pre.length + "</p>"
+                   : '<p class="eyebrow">' + s.n + " · " + s.title + " · check your thinking</p>";
+    render(head + '<h2 class="q">' + esc(q.q) + '</h2><div class="opts" role="radiogroup">' +
+      ord.map(function (i, k) { return '<button class="opt" role="radio" aria-checked="false" data-i="' + i + '"><span class="key">' + "ABCD"[k] + "</span>" + esc(q.o[i]) + "</button>"; }).join("") +
+      '</div><div class="conf" hidden><p class="small">How sure are you?</p>' +
+      C.confidence.map(function (c) { return '<button class="cbtn" data-c="' + c.key + '">' + c.label + "</button>"; }).join("") +
+      '</div><div id="fb" aria-live="polite"></div>', pre ? null : undefined);
+
+    var pick = null, conf = null, attempts = 0, firstLogged = !!(st.first[q.id] !== undefined && !pre);
+    var opts = app.querySelectorAll(".opt"), confBox = app.querySelector(".conf");
+    opts.forEach(function (b) {
+      b.onclick = function () {
+        if (b.classList.contains("wrong") || app.querySelector(".opt.right")) return;
+        opts.forEach(function (x) { x.classList.remove("sel"); x.setAttribute("aria-checked", "false"); });
+        b.classList.add("sel"); b.setAttribute("aria-checked", "true"); pick = +b.getAttribute("data-i");
+        if (conf === null) confBox.hidden = false; else submit();
+      };
+    });
+    app.querySelectorAll(".cbtn").forEach(function (c) {
+      c.onclick = function () {
+        conf = c.getAttribute("data-c");
+        app.querySelectorAll(".cbtn").forEach(function (x) { x.classList.toggle("sel", x === c); x.disabled = true; });
+        submit();
+      };
+    });
+
+    function submit() {
+      if (pick === null || conf === null) return;
+      var ok = pick === q.a; attempts++;
+      if (pre) {
+        ref.ok = ok; ref.conf = conf;
+        SCORM.interaction("pre_" + q.s + "_" + q.id, String(pick), ok, conf, q.q);
+        st.pi++; save();
+        setTimeout(st.pi < st.pre.length ? question : results, 180);
+        return;
+      }
+      if (attempts === 1 && !firstLogged) {
+        st.first[q.id] = { ok: ok, conf: conf };
+        SCORM.interaction("chk_" + q.s + "_" + q.id, String(pick), ok, conf, q.q);
+        if (!ok) addExtra(q.s);
+        save();
+      }
+      var btn = app.querySelector('.opt[data-i="' + pick + '"]');
+      var fb = $("#fb");
+      if (ok) {
+        btn.classList.add("right");
+        var cal = attempts > 1 ? "" : (sure(conf) ? '<span class="cal good">Right and sure. Nice.</span>' : '<span class="cal">Right, but you weren\'t sure. Lock this one in:</span>');
+        fb.innerHTML = '<div class="fb ok"><strong>' + (attempts > 1 ? "That's it." : "Correct.") + "</strong> " + cal + "<p>" + esc(q.why) + '</p><p class="ref">' + esc(q.ref) + "</p>" + evChip(q.ev) +
+          '</div><div class="actions"><button class="primary" id="next">Continue</button></div>';
+        wireEv(fb);
+        $("#next").onclick = next; $("#next").focus();
+      } else {
+        btn.classList.add("wrong"); btn.classList.remove("sel");
+        var warn = attempts === 1 && sure(conf) ? '<span class="cal hot">You were sure about this one. Worth slowing down.</span> ' : "";
+        fb.innerHTML = '<div class="fb no"><strong>Not quite.</strong> ' + warn + "<p>" + esc(q.why) + '</p><p class="small">Pick the correct answer to continue.</p></div>';
+        pick = null;
+      }
+    }
+  }
+
+  function addExtra(s) {
+    st.extra[s] = st.extra[s] || 0;
+    if (st.extra[s] >= cfg.extraOnMiss) return;
+    var f = fresh(s, 1); if (!f.length) return;
+    st.extra[s]++;
+    /* insert after the last check of this section */
+    var at = st.pos + 1;
+    while (st.plan[at] && st.plan[at].s === s && st.plan[at].t === "check") at++;
+    st.plan.splice(at, 0, { t: "check", s: s, id: f[0] });
+  }
+
+  function evChip(k) { return k ? '<button class="evchip" data-ev="' + k + '">Evidence note: ' + esc(C.evidence[k].t) + "</button>" : ""; }
+  function wireEv(root) {
+    root.querySelectorAll(".evchip[data-ev]").forEach(function (b) {
+      b.onclick = function () {
+        var e = C.evidence[b.getAttribute("data-ev")], nx = b.nextElementSibling;
+        if (nx && nx.classList.contains("evbox")) { nx.remove(); return; }
+        var d = document.createElement("div"); d.className = "evbox";
+        d.innerHTML = "<p>" + esc(e.p) + '</p><p class="ref">Source: ' + esc(e.src) + "</p>";
+        b.after(d);
+      };
+    });
+  }
+
+  /* ---------- pretest results → plan ---------- */
+  function results() {
+    st.sec = {};
+    C.sections.forEach(function (s) {
+      var r = st.pre.filter(function (p) { return item(p.id).s === s.id; });
+      var anyWrong = r.some(function (p) { return !p.ok; });
+      var allSure = r.every(function (p) { return p.ok && sure(p.conf); });
+      st.sec[s.id] = allSure ? "mastered" : anyWrong ? "full" : "review";
+    });
+    st.plan = [];
+    C.sections.forEach(function (s) {
+      var m = st.sec[s.id];
+      st.plan.push({ t: "beat", s: s.id });
+      if (m === "mastered") return;
+      if (m === "full") st.plan.push({ t: "teach", s: s.id });
+      st.plan.push({ t: "keys", s: s.id });
+      st.pre.filter(function (p) { return item(p.id).s === s.id && !(p.ok && sure(p.conf)); })
+        .forEach(function (p) { st.plan.push({ t: "check", s: s.id, id: p.id }); });
+      fresh(s.id, m === "full" ? cfg.freshChecksFull : cfg.freshChecksReview)
+        .forEach(function (id) { st.plan.push({ t: "check", s: s.id, id: id }); });
+    });
+    st.plan.push({ t: "done" });
+    st.pos = 0; st.phase = "run"; save();
+
+    var counts = { mastered: 0, review: 0, full: 0 };
+    C.sections.forEach(function (s) { counts[st.sec[s.id]]++; });
+    var cw = st.pre.filter(function (p) { return !p.ok && sure(p.conf); }).length;
+    render('<p class="eyebrow">Your path</p><h1>' + (counts.mastered === 5 ? "You tested out." : "Here's your route through the case") + "</h1>" +
+      '<ul class="route">' + C.sections.map(function (s) {
+        var m = st.sec[s.id];
+        return '<li class="' + m + '"><span class="dot">' + s.n + "</span><div><strong>" + s.title + "</strong><span>" +
+          (m === "mastered" ? "Tested out: right and sure on both" : m === "review" ? "Quick review: right, but not sure" : "Open: at least one miss") + "</span></div></li>";
+      }).join("") + "</ul>" +
+      (cw ? '<p class="callout hot">You were <strong>sure</strong> about ' + cw + " answer" + (cw > 1 ? "s" : "") + " that " + (cw > 1 ? "were" : "was") + " wrong. Those are the ones that hurt patients, so they come back in your sections.</p>" : "") +
+      '<div class="actions"><button class="primary" id="go">' + (counts.mastered === 5 ? "Finish" : "Into the case") + "</button></div>", null);
+    $("#go").onclick = function () { if (counts.mastered === 5) { st.pos = st.plan.length - 1; } run(); };
+  }
+
+  /* ---------- runner ---------- */
+  function next() { st.pos++; save(); run(); }
+  function run() {
+    var step = st.plan[st.pos];
+    if (!step) return done();
+    if (step.t === "beat") return beat(step);
+    if (step.t === "teach") return teach(step);
+    if (step.t === "keys") return keys(step);
+    if (step.t === "check") return question();
+    if (step.t === "done") return done();
+  }
+
+  function beat(step) {
+    var b = C.cases[st.br].beats[step.s], s = sec(step.s), m = st.sec[step.s];
+    render('<p class="eyebrow">' + s.n + " · " + s.title + ' <span class="clockinline">' + b.clock + "</span></p><h1>" + s.tag + '</h1><div class="beat"><p>' + esc(b.text) + "</p></div>" +
+      (m === "mastered" ? '<p class="callout good">You tested out of this section. The case keeps moving.</p>' : "") +
+      '<div class="actions"><button class="primary" id="next">' + (m === "mastered" ? "Keep going" : "What do you need to know?") + "</button></div>", b);
+    $("#next").onclick = next;
+  }
+
+  function teach(step) {
+    var T = C.teach[step.s], s = sec(step.s);
+    var cards = (T.both || []).concat(T[st.br] || []);
+    render('<p class="eyebrow">' + s.n + " · " + s.title + "</p><h1>" + s.tag + '</h1><div class="cards">' +
+      cards.map(function (c) { return '<article class="card"><h3>' + esc(c.h) + "</h3><p>" + esc(c.p) + "</p>" + evChip(c.ev) + "</article>"; }).join("") +
+      '</div><div class="actions"><button class="primary" id="next">Got it</button></div>');
+    wireEv(app); $("#next").onclick = next;
+  }
+
+  function keys(step) {
+    var T = C.teach[step.s], s = sec(step.s), m = st.sec[step.s];
+    render('<p class="eyebrow">' + s.n + " · " + s.title + (m === "review" ? " · quick review" : "") + "</p><h1>" + (m === "review" ? "Right answers, shaky confidence. Lock these in." : "The must-knows") + '</h1><ul class="keys">' +
+      T.keys.map(function (k) { return "<li>" + esc(k) + "</li>"; }).join("") +
+      '</ul><div class="actions"><button class="primary" id="next">Check my thinking</button></div>');
+    $("#next").onclick = next;
+  }
+
+  function done() {
+    st.done = true;
+    var firsts = st.pre.map(function (p) { return p.ok; });
+    Object.keys(st.first).forEach(function (k) { if (!st.pre.some(function (p) { return p.id === k; })) firsts.push(st.first[k].ok); });
+    var pct = firsts.length ? 100 * firsts.filter(Boolean).length / firsts.length : 100;
+    SCORM.complete(pct, cfg.sendScore); save();
+    var mastered = C.sections.filter(function (s) { return st.sec[s.id] === "mastered"; }).length;
+    render('<p class="eyebrow">Complete</p><h1>Case closed.</h1>' +
+      '<p class="lede">' + (mastered === 5 ? "You tested out of every section." : "Every question answered correctly. " + mastered + " of 5 sections tested out.") + "</p>" +
+      '<div class="cards"><article class="card"><h3>Pocket version</h3><ul class="keys tight">' +
+      (C.pocket.both || []).concat(C.pocket[st.br] || []).map(function (k) { return "<li>" + esc(k) + "</li>"; }).join("") +
+      "</ul></article></div>" +
+      '<p class="fine">You can close this window. ' + (SCORM.mode === "preview" ? "(Preview mode: no LMS connected, nothing was recorded.)" : "Your completion has been recorded.") + "</p>", lastBeat());
+    $("#map").querySelectorAll(".node").forEach(function (n) { n.classList.remove("current"); });
+  }
+
+  /* ---------- boot ---------- */
+  window.addEventListener("DOMContentLoaded", function () {
+    app = $("#app");
+    document.title = C.meta.title;
+    $("#brandShort").textContent = C.meta.short; $("#brandSub").textContent = C.meta.sub;
+    $("#vitalsBar").insertAdjacentHTML("afterbegin", C.vitals.map(function (vd) {
+      return '<div class="vt"><b>' + vd.label + '</b><span id="v-' + vd.k + '">—</span></div>'; }).join(""));
+    SCORM.start();
+    $("#mode").textContent = SCORM.mode === "preview" ? "Preview" : "";
+    var saved = SCORM.loadState();
+    if (saved && saved.v === 1 && saved.br) {
+      st = saved;
+      if (st.done) return done();
+      if (st.phase === "pre") return question();
+      if (st.phase === "run") return run();
+      return caseIntro();
+    }
+    intro();
+  });
+})();
+
+</script>
+</body>
+</html>
