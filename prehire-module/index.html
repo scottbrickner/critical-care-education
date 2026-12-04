@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTICU Pre-Hire Module Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a clinical assessment module and its NPD report, calm and exact
+   IDEA a HealthStream module window that turns into an educator's scoring sheet
+   PICTURE the live case card (stage data + item + confidence) and, in the report, the calibration grid
+   COLOUR white ground, Keck cardinal leads, gold rule as the one accent, group colours for the five answer groups
+   TYPE Open Sans 800 display + Open Sans text (Scott's editorial system)
+   LAYOUT top bar with view switch; one calm column for the module; report = table + grid side by side, stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1b1416,#f2ecec);--mute:light-dark(#5d5457,#b7adb0);--line:light-dark(#e6dfe0,#3a3134);--card:light-dark(#faf7f7,#1e181a);--card:light-dark(#faf7f7,#1e181a);--red:light-dark(#990000,#e0605d);--redt:light-dark(#99000014,#e0605d22);--gold:#ffcc00;--g-m:light-dark(#2f7d4f,#5fbf87);--g-f:light-dark(#b38600,#e3b938);--g-k:light-dark(#7b7377,#a59da0);--g-mi:light-dark(#d9822b,#f0a25a);--g-h:light-dark(#990000,#ff6b66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Open Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;letter-spacing:-.02em;margin:0 0 .4em;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;border-bottom:4px solid var(--gold)}
+.top .in{max-width:1240px;margin:0 auto;padding:10px max(16px,3vw);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{font-weight:800;font-size:17px;flex:1 1 260px}
+.brand small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.views{display:flex;gap:4px;background:#ffffff26;padding:4px;border-radius:10px;flex-wrap:wrap}
+.views button{border:0;background:none;color:#fff;padding:8px 14px;border-radius:7px;min-height:40px;font-weight:600;font-size:14px}
+.views button[aria-pressed=true]{background:#fff;color:#990000}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(16px,3vw) 60px}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<header class="top"><div class="in">
+  <div class="brand">CTICU Pre-Hire Module<small>Experienced RN · Core CTICU Concept Map · demo build, content pending SME review</small></div>
+  <nav class="views" aria-label="View">
+    <button id="v-cand" aria-pressed="true">Candidate module</button>
+    <button id="v-rep" aria-pressed="false">NPD report</button>
+    <button id="v-pres" aria-pressed="false">Presenter</button>
+  </nav>
+</div></header>
+
+<style>
+.mod{max-width:820px;margin:0 auto}
+.prog{display:flex;gap:4px;margin:0 0 22px}
+.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.prog i.on{background:var(--red)}
+.prog i.now{background:var(--gold)}
+.steplab{font-size:13px;color:var(--mute);margin-bottom:6px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px);margin-bottom:18px}
+.scale{display:grid;gap:10px}
+.lvl{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.lvl:first-child{border-top:0}
+.lvl b.n{font-size:28px;font-weight:800;color:var(--red);line-height:1}
+.lvl strong{display:block}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
+.btn{border:0;background:var(--red);color:#fff;padding:12px 22px;border-radius:10px;font-weight:700;min-height:44px}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.field{margin:0 0 16px}
+.field label.q{display:block;font-weight:600;margin-bottom:6px}
+select{font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:min(100%,360px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);padding:8px 12px;border-radius:999px;min-height:40px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-left:1px solid var(--line);background:var(--bg);min-width:44px;min-height:44px;padding:0 12px;font-weight:700}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.att{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rate{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:4px 12px;padding:16px 0;border-top:1px solid var(--line)}
+.rate .num{font-weight:800;font-size:22px;color:var(--red)}
+.rate .nm{font-weight:700}
+.rate .ks{grid-column:2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;font-size:15px}
+.legendlink{border:0;background:none;color:var(--red);text-decoration:underline;padding:0;font-size:14px;font-weight:600}
+.casehead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:12px}
+.casehead h2{font-size:clamp(24px,3.4vw,32px);margin:0}
+.tag{font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--redt);color:var(--red)}
+.pt{color:var(--mute);font-size:15px;margin:0 0 14px}
+.data{border-left:4px solid var(--red);background:var(--bg);padding:12px 16px;border-radius:0 10px 10px 0;margin:0 0 18px}
+.data .st{font-size:13px;font-weight:700;color:var(--red)}
+.data p{margin:4px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.qtext{font-weight:700;font-size:18px;margin:0 0 10px}
+.opts{display:grid;gap:8px;margin-bottom:18px}
+.opt{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;text-align:left;border:1px solid var(--line);background:var(--bg);padding:12px 14px;border-radius:10px;min-height:48px}
+.opt .bx{width:22px;height:22px;border:2px solid var(--mute);border-radius:50%;margin-top:2px}
+.opt.multi .bx{border-radius:5px}
+.opt[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.opt[aria-pressed=true] .bx{background:var(--red);border-color:var(--red)}
+.opt .k{font-size:12px;font-weight:700;margin-left:6px}
+.k.ok{color:var(--g-m)}.k.U{color:var(--g-h)}.k.S{color:var(--g-mi)}
+.conf{border-top:1px dashed var(--line);padding-top:14px}
+.conf .qtext{font-size:16px}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cbtn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;text-align:left;min-height:64px;font-size:14px}
+.cbtn b{display:block;font-size:13px;color:var(--red)}
+.cbtn[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.cbtn[aria-pressed=true] b{color:#fff}
+.stub{text-align:left}
+.stub .sim{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.done{text-align:center;padding:48px 20px}
+.done .ring{width:84px;height:84px;border-radius:50%;border:6px solid var(--red);margin:0 auto 18px;display:grid;place-items:center;font-size:36px;color:var(--red);font-weight:800}
+.dlg{position:fixed;inset:0;background:#0007;display:none;place-items:center;padding:16px;z-index:20}
+.dlg.on{display:grid}
+.dlg .panel{max-width:640px;width:100%;max-height:90vh;overflow:auto;background:var(--bg)}
+@media(max-width:600px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.att{grid-template-columns:1fr}.rate .ks{grid-template-columns:1fr}}
+</style>
+<main class="wrap" id="cand"><div class="mod" id="modroot"></div></main>
+
+<style>
+#rep{display:none}
+.rhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;align-items:end;margin-bottom:18px}
+.rhead h1{font-size:clamp(28px,4vw,42px)}
+.badge{display:inline-block;font-weight:700;font-size:14px;border-radius:8px;padding:6px 12px;background:var(--redt);color:var(--red)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px;margin:0 0 20px}
+.fact{border-top:3px solid var(--red);padding:8px 0}
+.fact .l{font-size:13px;color:var(--mute)}
+.fact .v{font-size:20px;font-weight:800}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;align-items:start}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:13px;text-align:left;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 6px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:middle}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.unv td{color:var(--mute)}
+.bar{display:flex;height:14px;border-radius:4px;overflow:hidden;min-width:96px;background:var(--line)}
+.bar i{display:block;height:100%}
+.gm{background:var(--g-m)}.gf{background:var(--g-f)}.gk{background:var(--g-k)}.gmi{background:var(--g-mi)}.gh{background:var(--g-h)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:10px 0 0}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.gap.p2{color:var(--g-h);font-weight:800}.gap.p1{color:var(--g-mi);font-weight:700}.gap.ex{color:var(--g-m);font-weight:700}
+.cal{display:grid;grid-template-columns:2.4em repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(58px,auto)) auto;gap:3px}
+.cal .c{border-radius:6px;background:var(--card);display:flex;flex-wrap:wrap;gap:4px;align-content:center;justify-content:center;padding:4px}
+.cal .c.over{background:var(--redt)}
+.cal .c.diag{outline:1px dashed var(--mute);outline-offset:-1px}
+.cal .ax{font-size:12px;color:var(--mute);display:grid;place-items:center;text-align:center}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center}
+.flags{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.flags li{border-left:4px solid var(--g-h);padding:8px 12px;background:var(--card);border-radius:0 8px 8px 0;font-size:15px}
+.flags li.ok{border-color:var(--g-m)}
+.plan{counter-reset:p;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.plan li{counter-increment:p;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:4px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.plan li::before{content:counter(p);font-weight:800;font-size:22px;color:var(--red);grid-row:span 3}
+.plan .why{font-size:14px;color:var(--mute)}
+.plan .probe{font-size:14px;border-left:3px solid var(--g-h);padding-left:8px}
+h2.sec{font-size:22px;margin:28px 0 10px}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+@media(max-width:900px){.rgrid{grid-template-columns:1fr}}
+@media(max-width:600px){.rhead{grid-template-columns:1fr}table{font-size:13px}}
+</style>
+<main class="wrap" id="rep"></main>
+
+<style>
+#pres{display:none}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px}
+.pcard{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+.pcard h3{font-size:20px}
+.pcard p{margin:0;font-size:15px;color:var(--mute)}
+.pcard .btn{align-self:flex-start;margin-top:auto}
+.tog{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.tog input{width:22px;height:22px;accent-color:#990000}
+</style>
+<main class="wrap" id="pres">
+  <h1 style="font-size:clamp(28px,4vw,40px)">Presenter</h1>
+  <p class="pt" style="max-width:62ch">Load a sample candidate to jump straight to a finished NPD report, or reset and walk the module live. All three candidates are made up for the demo.</p>
+  <div class="pgrid" id="personas"></div>
+  <h2 class="sec">Controls</h2>
+  <div class="tog"><input type="checkbox" id="showkey"><label for="showkey"><strong>Show answer key in the module</strong><br><span class="note">Marks correct, unsafe and suboptimal options while you click through. Candidates never see this.</span></label></div>
+  <div class="tog"><button class="btn ghost" id="reset">Reset to a blank candidate</button><span class="note">Clears every answer and returns to the first screen.</span></div>
+</main>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="panel">
+  <h2 id="dlgt">What do the levels mean?</h2>
+  <div id="dlgbody"></div>
+  <div class="btnrow"><button class="btn" id="dlgclose">Close</button></div>
+</div></div>
+
+<script>
+{
+const C = [
+ {n:1,name:"Cardiopulmonary bypass and its aftermath",k:"how bypass causes vasoplegia, hemodilution, coagulopathy, hypothermia and fluid shifts",s:"anticipate and act on post-CPB instability in the first 6 hours"},
+ {n:2,name:"Determinants of cardiac output and PA catheter data",k:"how HR, preload, afterload and contractility set CO, and what CVP, PAD, CI, SVR and SvO₂ show",s:"read a full hemodynamic profile and choose volume, vasopressor or inotrope within orders"},
+ {n:3,name:"Post-op hypotension differential",k:"how hypovolemia, bleeding, vasoplegia, LV/RV failure, tamponade and arrhythmia differ",s:"make the first move for each cause and escalate the right one"},
+ {n:4,name:"Bleeding and chest tubes",k:"surgical vs. coagulopathic bleeding, ACT, protamine and products",s:"trend chest tube output, keep tubes patent, and call the surgeon at the right threshold"},
+ {n:5,name:"Epicardial pacing",k:"modes, rate, output, sensitivity, capture and sensing",s:"set up the temporary generator, test thresholds, and fix loss of capture or sensing"},
+ {n:6,name:"Vasoactive and inotropic pharmacology",k:"what each infusion does to HR, SVR and contractility",s:"titrate several infusions at once within CP 4-156 parameters"},
+ {n:7,name:"Post-op arrhythmias and arrest",k:"post-op AF, heart block, VT/VF, and how CALS differs from ACLS",s:"run my role in a post-sternotomy arrest, including resternotomy set-up"},
+ {n:8,name:"Respiratory care and early extubation",k:"weaning readiness, atelectasis and post-bypass ABGs",s:"lead a fast-track wean and recognize when it should stop"},
+ {n:9,name:"Renal, electrolytes and glucose",k:"UOP goals, AKI risk after bypass, K/Mg targets and insulin infusion",s:"replace electrolytes by protocol, manage an insulin infusion, and flag oliguria"},
+ {n:10,name:"Procedure-specific care",k:"what CABG, valve and aortic surgery each change in the first 24 hours",s:"adjust priorities to the operation, e.g. BP limits after aortic repair"}];
+const RISK=[3,4,7,2,5,6,1,10,9,8];
+const TITLES={1:["Cold off the pump","Long pump, three problems in sequence","Redo, long pump, and a quiet change"],2:["Empty tank","Thick ventricle, fast rate","Which side is failing?"],3:["One cause at a time","Same number, different cause","Everything at once"],4:["The tubes go quiet","Coagulopathic or surgical?","Aortic: bleeding, pressure and the brain"],5:["Spikes without P waves","Sensing in both directions","Pacer-dependent, running out of room"],6:["The number is lying","Side effects that look like shock","At the ceiling"],7:["POD 2 AF","VF at hour 6","Paced, but no pulse"],8:["Fast track","OSA and CO₂","Why won't this patient wean?"],9:["Replace, then recheck","Oliguria, then a K of 6.4","Normal glucose, wrong gap"],10:["Know the grafts","After the aortic valve","The repair that inotropes make worse"]};
+const LEVELS=[
+ {n:1,b:"Advanced beginner",d:"I recognize the main features of this situation from experience, but need a preceptor or a resource to set priorities and decide what to do.",a:"I'd need help before acting on this answer."},
+ {n:2,b:"Competent",d:"I plan and set priorities myself for typical cases, working through them step by step. Unusual presentations slow me down, and I'd want my plan checked.",a:"I'd check the order, a reference or a colleague first."},
+ {n:3,b:"Proficient",d:"I see the whole picture, notice early when the patient leaves the expected course, know what is likely to come next, and escalate without prompting.",a:"I'd act on this without checking."},
+ {n:4,b:"Expert",d:"I recognize the real problem quickly, even in atypical or combined presentations, adapt when the usual approach doesn't fit, and precept or teach it.",a:"I'd act on this now, and could explain why to a new nurse."}];
+const ATT=["I base my care decisions and my charting on my own assessment, not on the last shift's.","When I'm unsure, I say so and ask, even when I'm expected to know.","I escalate a change early, even if the provider may think it's minor.","I look up the order parameters before I need them.","I want feedback on where my practice differs from this unit's.","I can name the CTICU situations where I'm least confident."];
+
+/* option helper: t = text, f = 1 correct | "U" unsafe | "S" suboptimal */
+const o=(t,f)=>({t,f});
+const one=(q,opts)=>({type:"one",q,opts});
+const multi=(q,opts)=>({type:"multi",q:q+" Select all that apply.",opts});
+const st=(label,data,a,b,crit)=>({label,data,items:[a,b],crit:!!crit});
+const CASES={
+"3-1":{pt:"68 M, 80 kg. CABG ×3, hour 3 after arrival.",stages:[
+ st("Hour 3","MAP 58 · HR 104 sinus tach · CVP 3 · PAD 7 · CI 1.9 · CT output 80 mL/h · UOP 25 mL/h",
+  one("What do you do first?",[o("Increase the norepinephrine to bring MAP above 65","S"),o("Recheck the vitals in 30 minutes","U"),o("Assess the patient and check the art-line level, then give the ordered volume bolus",1),o("Give the ordered furosemide for low urine output","U")]),
+  multi("After the bolus, what do you do?",[o("Reassess HR and BP within 15 minutes of finishing the bolus",1),o("Start an inotrope while waiting","S"),o("Report the response to the provider",1),o("Hold all IV fluids for the rest of the shift","U"),o("Keep trending chest tube output hourly",1)])),
+ st("Hour 4","After the bolus: MAP 70. Over the next hour: CT output 220 mL · Hgb 9.8 → 8.1 g/dL",
+  one("What is your priority?",[o("Give another bolus and recheck in an hour","U"),o("Notify the surgeon now with the output and the hemoglobin trend",1),o("Document it as expected early drainage","U"),o("Strip the tubes and wait to see if output slows","U")]),
+  multi("What else do you do or prepare?",[o("Check the tubes for patency and clots",1),o("Raise the MAP goal to improve perfusion","U"),o("Warm the patient",1),o("Anticipate coagulation labs and products per order",1),o("Turn off chest tube suction","S")]),true),
+ st("Hour 5","New irregular narrow-complex rhythm at 145 · MAP 62",
+  one("What do you do first?",[o("Get a 12-lead, assess stability, and notify the provider",1),o("Defibrillate (unsynchronized)","U"),o("Increase the atrial pacing rate to overdrive it","S"),o("Give IV metoprolol from the PRN list without calling","U")]),
+  multi("What do you check or prepare?",[o("K and Mg levels",1),o("Synchronized cardioversion set-up in case they become unstable",1),o("A fluid bolus without reassessing first","S"),o("Reselect SYNC before every shock",1),o("Remove the defib pads to reduce artifact","U")]))]},
+"3-2":{pt:"74 F, 58 kg. MVR. Atrial wires, AAI 90.",stages:[
+ st("Hour 2","MAP 56 · CVP 12 · PAD 18 · CI 2.4 · SVR 700 · T 37.4 °C · CT output 40 mL/h",
+  one("What is your first move?",[o("Give a 500 mL bolus","S"),o("Start or titrate the vasopressor per order and hold more volume",1),o("Wait for the MAP to recover as she warms","U"),o("Start an inotrope for perfusion","S")]),
+  multi("Which fit this picture?",[o("It is a vasodilatory picture, not hypovolemia",1),o("Titrate within the CP 4-156 increment and interval",1),o("Give furosemide for the CVP of 12","S"),o("Report a rising pressor requirement early",1),o("Turn the pacer off to reduce afterload","U")])),
+ st("Hour 6","Atrial spikes without P waves, intermittently · junctional rhythm 60 · MAP 52",
+  one("What do you do first?",[o("Unplug the cables to see her underlying rhythm","U"),o("Start dopamine","S"),o("Check connections, raise atrial output to 2× threshold, and notify",1),o("Give atropine","S")]),
+  multi("What do you expect or prepare?",[o("An order for dual-chamber pacing using the ventricular wire",1),o("Transcutaneous pads available",1),o("Recheck and document the capture threshold",1),o("Set the sensitivity to its least sensitive setting","S"),o("Turn the generator off while you troubleshoot","U")])),
+ st("Hour 10","CT output falls 40 → 10 mL/h · CVP 17 · PAD 19 · CI 1.6 · MAP 54 · respiratory variation on the art line · pressor needs rising",
+  one("What is your priority?",[o("Titrate the norepinephrine up and reassess","U"),o("Give a fluid bolus and recheck in an hour","U"),o("Notify the surgeon stat for suspected tamponade and prepare for echo and re-exploration",1),o("Give furosemide for the rising CVP","U")]),
+  multi("What else do you do?",[o("Check the tubes for clot",1),o("Bring the bedside sternotomy set-up to the room",1),o("Give volume as a bridge if the provider orders it",1),o("Chart that the bleeding has slowed","U"),o("Deepen sedation to lower oxygen demand","S")]),true)]},
+"3-3":{pt:"59 M, 95 kg. CABG ×3 + LV aneurysm repair, EF 30%. IABP 1:1.",stages:[
+ st("Hour 4","Augmented MAP 60 · CI 1.8 · CVP 15 · PAD 25 · SVR 1500 · SvO₂ 50% · lactate 3.4 · CT output 150 mL/h · Hgb 8.0 · new inferior ST elevation · sinus 105",
+  one("Which problem do you act on first?",[o("Give 1 L of crystalloid for the low CI","U"),o("Transfuse for the Hgb of 8.0 and recheck in an hour","S"),o("Increase norepinephrine to raise the MAP","S"),o("Get a stat 12-lead and notify the surgeon of the new ST elevation with the full profile",1)]),
+  multi("What else do you do?",[o("Check IABP timing",1),o("Anticipate a return to cath or OR",1),o("Load volume until the CVP is 20","U"),o("Titrate the inotrope per order",1),o("Change the IABP to 1:3 to lower workload","S")]),true),
+ st("Hour 5","Sustained monomorphic VT with a pulse · MAP 48",
+  one("What do you do?",[o("Start CPR","U"),o("Synchronized cardioversion per provider",1),o("Unsynchronized shock at 200 J","U"),o("Give amiodarone and wait for it to work","S")]),
+  multi("What goes with it?",[o("Reselect SYNC before every shock",1),o("Switch the IABP trigger to pressure or internal per the device",1),o("Give atropine","U"),o("Check K and Mg",1),o("Turn the IABP off for the rest of the shift","S")])),
+ st("Hour 5, after conversion","CT output 400 mL in 30 minutes · MAP 50",
+  one("What is your priority?",[o("Give a crystalloid bolus and recheck","U"),o("Get the surgeon to the bedside and prepare for resternotomy and massive transfusion per provider",1),o("Increase the pressors","U"),o("Send labs and wait for results","S")]),
+  multi("What do you set up?",[o("Rapid infuser and warmer",1),o("Ionized calcium checks during transfusion",1),o("Sterile field and kit",1),o("A higher MAP target","U"),o("Stop the IABP","S")]))]},
+"4-1":{pt:"63 M, 88 kg. CABG ×2, hour 1.",stages:[
+ st("Hour 1","CT output 180 mL in the first hour · Hgb 10.2 · ACT 145 (baseline 120) · T 35.6 °C · BP 150/80",
+  one("What do you do first?",[o("Strip the tubes and recheck in 2 hours","U"),o("Notify the surgeon, treat BP per order, and warm the patient",1),o("Chart it as expected first-hour drainage","U"),o("Give a fluid bolus to keep up with the losses","S")]),
+  multi("What else do you do?",[o("Send coagulation labs per order",1),o("Start active warming",1),o("Raise suction to −40 cm H₂O","S"),o("Trend output every hour",1),o("Let the BP run high to protect perfusion","U")])),
+ st("Hour 2","CT output 160 mL · ACT 128 after protamine per order",
+  one("What now?",[o("Keep trending hourly, document, and report the trend",1),o("Give a second protamine dose from bedside stock","U"),o("Stop hourly checks now that the ACT is normal","S"),o("Pull the chest tube","U")]),
+  multi("What do you follow up?",[o("Coagulation or viscoelastic results",1),o("Keep the temperature at 36 °C or above",1),o("Ionized calcium",1),o("Raise the BP goal","U"),o("Lay the patient flat","S")])),
+ st("Hour 3","Output goes from 160 mL/h to nothing · CVP 8 → 15 · MAP 60",
+  one("What is your priority?",[o("Chart that the bleeding has stopped","U"),o("Give volume and reassess in an hour","U"),o("Lower the suction","S"),o("Check the tubes for clot and notify the surgeon stat",1)]),
+  multi("What do you prepare?",[o("A bedside echo",1),o("Re-exploration",1),o("Look for equalizing pressures and pulsus",1),o("Furosemide for the CVP","U"),o("More sedation","S")]),true)]},
+"4-2":{pt:"70 F, 64 kg. AVR. Clopidogrel until 2 days before surgery.",stages:[
+ st("Hours 1–2","CT output 250 mL/h × 2 · Hgb 8.4 · platelets 88 · fibrinogen 140 · INR 1.6 · iCa 1.0 · MAP 64",
+  one("What do you do?",[o("Give 4 units of FFP from the cooler","U"),o("Wait for the viscoelastic result before calling","U"),o("Notify the surgeon with the trend and labs; anticipate platelets or cryo per order",1),o("Give protamine","S")]),
+  multi("What else?",[o("Keep her warm",1),o("Replace calcium per order",1),o("Confirm type and crossmatch",1),o("Raise the MAP goal","U"),o("Turn up chest tube suction","S")])),
+ st("Hour 4, after products","Still 200 mL/h, bright red, clotting in the tubing · labs near normal",
+  one("What is your priority?",[o("Give more FFP","S"),o("Recheck labs in 2 hours","U"),o("Escalate as surgical bleeding: surgeon to the bedside, units ready, prepare for exploration",1),o("Give desmopressin from stock","S")]),
+  multi("What do you do while waiting?",[o("Make sure crossmatched units are in hand",1),o("Alert the OR and anesthesia per the team",1),o("Keep the tubes patent",1),o("Stop measuring output until the surgeon arrives","U"),o("Lay her flat","S")]),true),
+ st("Massive transfusion","Massive transfusion protocol activated",
+  one("What is your role?",[o("Set up the rapid infuser and warmer, and keep closed-loop contact with the blood bank",1),o("Infuse through a 22 g peripheral IV","S"),o("Give the products cold to save time","U"),o("Hold calcium until the protocol ends","U")]),
+  multi("What do you monitor?",[o("Ionized calcium",1),o("Potassium",1),o("Run blood through the dextrose line","U"),o("Product ratio",1),o("Pause temperature monitoring","S")]))]},
+"4-3":{pt:"55 M, 110 kg. Type A dissection: ascending + hemiarch with circulatory arrest. CPB 260 min.",stages:[
+ st("Hour 1","CT output 300 mL/h · Hgb 7.6 · fibrinogen 110 · platelets 70 · iCa 0.92 · T 34.8 °C · SBP 140 against a surgeon ceiling of 120",
+  one("What do you do first?",[o("Let SBP run at 140 to protect perfusion","U"),o("Transfuse and recheck in an hour","S"),o("Bring SBP under the ordered limit and notify the surgeon with the full data set",1),o("Rewarm fast and leave BP alone","S")]),
+  multi("What else?",[o("Correct calcium per order",1),o("Warm the patient",1),o("Anticipate cryo and platelets",1),o("Increase the vasopressor","U"),o("Clamp the chest tubes to tamponade the bleeding","U")])),
+ st("Hour 2","Output 120 mL/h · CVP 16 · PAD 18 · CI 1.8 · MAP 70 · CXR: widened mediastinum",
+  one("What is your priority?",[o("Give furosemide","U"),o("Increase the inotrope only","S"),o("Treat the falling output as improvement","U"),o("Notify the surgeon stat for retained clot or tamponade and request an echo",1)]),
+  multi("What else?",[o("Check the tubes",1),o("Prepare for re-exploration",1),o("Restrict all fluids","S"),o("Look for equalization and pulsus",1),o("Lay him flat","S")])),
+ st("Hour 4, sedation hold","Left pupil 5 mm and sluggish · no right-sided movement",
+  one("What do you do?",[o("Restart sedation and recheck in 4 hours","U"),o("Notify the provider now, note last known well, and prepare for CT",1),o("Chart it as residual anesthesia","U"),o("Give mannitol from stock","S")]),
+  multi("What goes with it?",[o("Full neuro exam per policy",1),o("Ask for a BP target agreed by neurology and surgery",1),o("Keep glucose and temperature normal",1),o("Drop the BP hard without an order","U"),o("Resume full sedation","U")]),true)]},
+"7-1":{pt:"69 M, 92 kg. CABG ×3, POD 2. Epicardial wires in place.",stages:[
+ st("Day shift","New irregular narrow-complex rhythm at 140 · MAP 74 · no symptoms",
+  one("What do you do first?",[o("Cardiovert now","S"),o("Get a 12-lead, check K and Mg, assess stability, and notify",1),o("Give adenosine","S"),o("Leave it; post-op AF is common","U")]),
+  multi("What do you anticipate?",[o("Rate or rhythm control per provider",1),o("An anticoagulation discussion",1),o("Give IV beta-blocker without an order","U"),o("Pads available",1),o("Pull the epicardial wires","U")])),
+ st("30 minutes later","Rate 165 · MAP 58 · dizzy",
+  one("What do you do?",[o("Unsynchronized shock","U"),o("Synchronized cardioversion per provider, with sedation, reselecting SYNC for each shock",1),o("Start CPR","U"),o("Wait for the oral rate control to work","U")]),
+  multi("What goes with it?",[o("Reselect SYNC before every shock",1),o("Place pads",1),o("Leave the defibrillator in defib mode","U"),o("Prepare airway and sedation",1),o("Remove the epicardial wires first","U")]),true),
+ st("After conversion","Sinus rhythm with 3-second pauses",
+  one("What do you do?",[o("Give atropine routinely","S"),o("Watch and do nothing for now","U"),o("Connect the pacer and set backup pacing per order",1),o("Unplug the wires to check the underlying rhythm","U")]),
+  multi("What else?",[o("Keep the pads on",1),o("Notify the provider",1),o("Give an antiarrhythmic bolus","S"),o("Check capture thresholds",1),o("Turn the pacer off","U")]))]},
+"7-2":{pt:"64 M, 86 kg. CABG ×3, POD 0, hour 6. Pads on.",stages:[
+ st("Hour 6","VF on the monitor · flat art-line trace · unresponsive",
+  one("What do you do first?",[o("Start CPR for 2 minutes before the first shock","U"),o("Call for help and defibrillate now: up to three quick shocks before compressions",1),o("Give epinephrine 1 mg","U"),o("Feel for a pulse for 30 seconds","U")]),
+  multi("What else happens now?",[o("Call the post-cardiac-surgery arrest response",1),o("Get the surgeon to the bedside",1),o("Prepare for resternotomy",1),o("Routine epinephrine 1 mg every 3–5 minutes","U"),o("Wait for anesthesia before shocking","U")]),true),
+ st("Shocks fail","Three shocks fail. CPR is running.",
+  one("What is your priority?",[o("Run standard ACLS cycles with epinephrine 1 mg","U"),o("Open the resternotomy set-up and assign roles, aiming to re-open within about 5 minutes",1),o("Stop CPR while the surgeon is on the way","U"),o("Increase the pacing rate","S")]),
+  multi("What else?",[o("Expect an antiarrhythmic per order",1),o("Epinephrine only as physician-directed small boluses",1),o("Pause compressions to set up the kit","U"),o("Assign a timekeeper",1),o("Routine sodium bicarbonate","S")])),
+ st("ROSC","ROSC after internal defibrillation. Chest open.",
+  one("What do you do?",[o("Close the chest yourself","U"),o("Keep the sterile field, document event times, and watch hemodynamics",1),o("Step away from the field to restock","U"),o("Turn sedation fully off","S")]),
+  multi("What else?",[o("Monitor temperature",1),o("Neuro checks",1),o("Family communication and a team debrief",1),o("Take the internal paddles off the field","S"),o("Stop tracking bleeding","U")]))]},
+"7-3":{pt:"75 F, 60 kg. AVR, POD 1. Atrial and ventricular wires capped, not connected.",stages:[
+ st("Event","Sudden complete heart block at 30 · MAP 40",
+  one("What do you do first?",[o("Give atropine and wait","S"),o("Connect the generator and pace now at high output; call the arrest response",1),o("Start CPR first","S"),o("Call EP and wait for a transvenous wire","U")]),
+  multi("What else?",[o("Transcutaneous pacing if there's no capture",1),o("Pads on",1),o("Set low output to save the battery","U"),o("Notify the provider",1),o("Check thresholds before you start pacing","U")]),true),
+ st("Paced","Paced capture on the monitor, but no pulse on the art line",
+  one("What do you do?",[o("Increase the pacing rate","S"),o("Assume the art line is damped and carry on","U"),o("Treat as PEA: start CPR, look for reversible causes, and briefly pause pacing to check for hidden VF",1),o("Give atropine","S")]),
+  multi("Which causes do you consider?",[o("Tamponade",1),o("Tension pneumothorax",1),o("Bleeding",1),o("Turn pacing off for good","U"),o("Wait 10 minutes before considering resternotomy","U")])),
+ st("Resternotomy","Bedside resternotomy is starting",
+  one("What is your role?",[o("Pause CPR while you set up","U"),o("Leave for supplies without handing off your role","S"),o("Run your role: sterile field, ESU and internal paddles ready, closed-loop calls, timekeeper",1),o("Open the sternum yourself to save time","U")]),
+  multi("What else?",[o("Know where the kit is on your unit",1),o("Internal paddles ready per the CALS protocol",1),o("Document event times",1),o("Keep external compressions going once the chest is open","U"),o("Use the ESU before the alcohol prep has dried","U")]))]}
+};
+
+/* ---------- state ---------- */
+const blank=()=>({persona:null,step:0,profile:{years:"",pod0:"",dev:[],arrest:"",cert:[]},att:Array(6).fill(0),ratings:Object.fromEntries(C.map(c=>[c.n,{k:0,s:0}])),tested:[],ci:0,ii:0,answers:{},showKey:false});
+let S=blank();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const rating=n=>Math.max(S.ratings[n].k,S.ratings[n].s);
+const levelOf=r=>r>=4?3:r===3?2:1;
+function pickTested(){
+  const fixed=[3,4,7];
+  const rest=RISK.filter(n=>!fixed.includes(n)).sort((a,b)=>rating(b)-rating(a)||RISK.indexOf(a)-RISK.indexOf(b));
+  return fixed.concat(rest.slice(0,3));
+}
+const authored=n=>!!CASES[n+"-"+levelOf(rating(n))];
+const steps=()=>["welcome","profile","rate",...S.tested.map((n,i)=>"case"+i),"done"];
+
+/* ---------- module rendering ---------- */
+function prog(){const a=S.tested.length?steps():Array(10).fill(0);const cur=curIndex();return '<div class="prog" aria-hidden="true">'+a.map((s,i)=>'<i class="'+(i<cur?"on":i===cur?"now":"")+'"></i>').join("")+'</div>'}
+function curIndex(){return S.step}
+function render(){
+  const a=S.tested.length?steps():["welcome","profile","rate","c","c","c","c","c","c","done"];
+  const name=a[S.step]||"welcome";const r=$("modroot");
+  if(name==="welcome")r.innerHTML=welcome();
+  else if(name==="profile")r.innerHTML=profile();
+  else if(name==="rate")r.innerHTML=rate();
+  else if(name.startsWith("case"))r.innerHTML=caseView(+name.slice(4));
+  else r.innerHTML=done();
+  bindModule();
+}
+function scaleList(){return '<div class="scale">'+LEVELS.map(l=>'<div class="lvl"><b class="n">'+l.n+'</b><div><strong>'+l.b+'</strong>'+l.d+'</div></div>').join("")+'</div>'}
+function welcome(){return prog()+'<div class="steplab">Before you start</div><h1 style="font-size:clamp(30px,4.4vw,44px)">One scale for every rating in this module</h1><p class="pt" style="max-width:62ch">Rate what you can do today, in a cardiac surgical ICU, without a preceptor. Your ratings decide which version of each case you get. After each answer, use the same scale to say how sure you are. You won\'t see results here; we\'ll go over them with you at the interview. An honest rating and an honest "I\'d check first" are worth more than a high one.</p><div class="panel">'+scaleList()+'</div><p class="note">About 45 minutes. Your place is saved if you leave and come back.</p><div class="btnrow"><button class="btn" data-go="1">Start</button></div>'}
+function profile(){
+  const P=S.profile;
+  const sel=(id,opts,v)=>'<select id="'+id+'">'+['<option value="">Choose…</option>'].concat(opts.map(x=>'<option'+(x===v?' selected':'')+'>'+x+'</option>')).join("")+'</select>';
+  const chips=(key,opts)=>'<div class="chips">'+opts.map(x=>'<button class="chip" data-chip="'+key+'" data-v="'+esc(x)+'" aria-pressed="'+P[key].includes(x)+'">'+x+'</button>').join("")+'</div>';
+  return prog()+'<div class="steplab">Step 1 of 3 · Your experience</div><h2 style="font-size:clamp(26px,3.6vw,34px)">Experience profile</h2><div class="panel">'+
+  '<div class="field"><label class="q" for="p-years">Years in a CTICU or CVICU</label>'+sel("p-years",["Less than 1","1–2","3–5","6–10","More than 10"],P.years)+'</div>'+
+  '<div class="field"><label class="q" for="p-pod0">POD 0 cardiac surgery recoveries you managed independently in the last 12 months</label>'+sel("p-pod0",["0","1–10","11–50","More than 50"],P.pod0)+'</div>'+
+  '<div class="field"><span class="q" style="display:block;font-weight:600;margin-bottom:6px">Devices you manage independently</span>'+chips("dev",["Epicardial pacing","PA catheter","IABP","Impella","ECMO","CRRT"])+'</div>'+
+  '<div class="field"><label class="q" for="p-arrest">Your role in a post-cardiac-surgery arrest or bedside resternotomy</label>'+sel("p-arrest",["None","Observer","Team member","Lead RN"],P.arrest)+'</div>'+
+  '<div class="field" style="margin:0"><span class="q" style="display:block;font-weight:600;margin-bottom:6px">Certifications</span>'+chips("cert",["CCRN","CSC","CMC","Other"])+'</div></div>'+
+  '<h3 style="font-size:20px">How much do you agree?</h3><p class="note" style="margin-top:-4px">1 = strongly disagree, 5 = strongly agree</p><div class="panel" style="padding-block:6px">'+
+  ATT.map((t,i)=>'<div class="att"><span>'+t+'</span><div class="seg" role="group" aria-label="Agreement">'+[1,2,3,4,5].map(v=>'<button data-att="'+i+'" data-v="'+v+'" aria-pressed="'+(S.att[i]===v)+'">'+v+'</button>').join("")+'</div></div>').join("")+'</div>'+
+  '<div class="btnrow"><button class="btn ghost" data-go="0">Back</button><button class="btn" data-go="2">Continue</button></div>';
+}
+function seg(attr,n,v){return '<div class="seg" role="group">'+LEVELS.map(l=>'<button data-'+attr+'="'+n+'" data-v="'+l.n+'" aria-pressed="'+(v===l.n)+'" title="'+l.b+'">'+l.n+'</button>').join("")+'</div>'}
+function rate(){
+  const all=C.every(c=>S.ratings[c.n].k&&S.ratings[c.n].s);
+  return prog()+'<div class="steplab">Step 2 of 3 · Rate yourself</div><h2 style="font-size:clamp(26px,3.6vw,34px)">Rate all 10 concepts</h2><p class="pt">1 Advanced beginner · 2 Competent · 3 Proficient · 4 Expert. <button class="legendlink" data-legend>What do the levels mean?</button></p><div class="panel" style="padding-block:6px">'+
+  C.map(c=>{const R=S.ratings[c.n];return '<div class="rate"><span class="num">'+c.n+'</span><span class="nm">'+c.name+'</span><div class="ks"><span>I can explain '+c.k+'.</span>'+seg("rk",c.n,R.k)+'<span>I can, at the bedside, '+c.s+'.</span>'+seg("rs",c.n,R.s)+'</div></div>'}).join("")+
+  '</div><div class="btnrow"><button class="btn ghost" data-go="1">Back</button><button class="btn" id="startcases"'+(all?'':' disabled')+'>Start the cases</button></div>'+(all?'':'<p class="note" style="text-align:right">Rate every statement to continue.</p>');
+}
+function caseView(i){
+  const n=S.tested[i],L=levelOf(rating(n)),id=n+"-"+L,cs=CASES[id],c=C[n-1];
+  const head='<div class="steplab">Step 3 of 3 · Case '+(i+1)+' of 6</div><div class="casehead"><h2>'+c.name+'</h2><span class="tag">Level '+L+'</span></div>';
+  if(!cs){
+    const done=S.answers[n];
+    return prog()+head+'<div class="panel stub"><p style="margin-top:0"><strong>Case '+n+'.'+L+' · '+TITLES[n][L-1]+'</strong></p><p class="pt">This case is in the 30-case bank but its 6 module items aren\'t written for the demo yet. Pick how the candidate did, so the report has something to score.</p><div class="sim">'+
+    [["strong","Strong, confident"],["unsure","Right but unsure"],["mixed","Mixed"],["hazard","Includes a Hazard"],["gap","Knows the gaps"]].map(p=>'<button class="chip" data-sim="'+p[0]+'" aria-pressed="'+(done&&done.sim===p[0])+'">'+p[1]+'</button>').join("")+
+    '</div></div><div class="btnrow"><button class="btn" data-next'+(done?'':' disabled')+'>Next case</button></div>';
+  }
+  const si=Math.floor(S.ii/2),stg=cs.stages[si],it=stg.items[S.ii%2];
+  const A=(S.answers[n]||{items:[]}).items[S.ii]||{sel:[],conf:0};
+  const ready=A.sel.length&&A.conf;
+  return prog()+head+'<p class="pt">'+cs.pt+'</p><div class="panel"><div class="data"><span class="st">Stage '+(si+1)+' of 3 · '+stg.label+'</span><p>'+stg.data+'</p></div>'+
+  '<p class="qtext">'+it.q+'</p><div class="opts">'+it.opts.map((op,j)=>'<button class="opt'+(it.type==="multi"?" multi":"")+'" data-opt="'+j+'" aria-pressed="'+A.sel.includes(j)+'"><span class="bx"></span><span>'+op.t+(S.showKey?'<span class="k '+(op.f===1?"ok":op.f)+'">'+(op.f===1?"✓ key":op.f==="U"?"unsafe":"suboptimal")+'</span>':'')+'</span></button>').join("")+'</div>'+
+  '<div class="conf"><p class="qtext">How sure are you?</p><div class="cgrid">'+LEVELS.map(l=>'<button class="cbtn" data-conf="'+l.n+'" aria-pressed="'+(A.conf===l.n)+'"><b>'+l.n+' · '+l.b+'</b>'+l.a+'</button>').join("")+'</div></div></div>'+
+  '<div class="btnrow"><span class="note" style="margin-right:auto;align-self:center">Item '+(S.ii+1)+' of 6</span><button class="btn" data-next'+(ready?'':' disabled')+'>'+(S.ii<5?'Next':'Next case')+'</button></div>';
+}
+function done(){return prog()+'<div class="done"><div class="ring">✓</div><h1 style="font-size:clamp(28px,4vw,40px)">Module complete</h1><p class="pt" style="max-width:52ch;margin:0 auto">Thank you. Your answers have been saved. We\'ll go over them with you at the interview.</p><p class="note" style="margin-top:28px">Candidate view ends here. Open <strong>NPD report</strong> above to see what the educator sees.</p></div>'}
+
+function bindModule(){
+  const r=$("modroot");
+  r.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(+b.dataset.go===2&&S.step===1)saveProfile();S.step=+b.dataset.go;render();scrollTo(0,0)});
+  r.querySelectorAll("[data-legend]").forEach(b=>b.onclick=openLegend);
+  r.querySelectorAll("[data-chip]").forEach(b=>b.onclick=()=>{saveProfile();const k=b.dataset.chip,v=b.dataset.v,a=S.profile[k];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);render()});
+  r.querySelectorAll("[data-att]").forEach(b=>b.onclick=()=>{saveProfile();S.att[+b.dataset.att]=+b.dataset.v;render()});
+  r.querySelectorAll("[data-rk],[data-rs]").forEach(b=>b.onclick=()=>{const k=b.dataset.rk?"k":"s";S.ratings[b.dataset.rk||b.dataset.rs][k]=+b.dataset.v;const y=scrollY;render();scrollTo(0,y)});
+  const sc=$("startcases");if(sc)sc.onclick=()=>{S.tested=pickTested();S.answers={};S.ci=0;S.ii=0;S.step=3;render();scrollTo(0,0)};
+  r.querySelectorAll("[data-sim]").forEach(b=>b.onclick=()=>{const n=S.tested[S.step-3];S.answers[n]=simulate(n,b.dataset.sim);render()});
+  r.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{const n=S.tested[S.step-3],id=n+"-"+levelOf(rating(n)),it=CASES[id].stages[Math.floor(S.ii/2)].items[S.ii%2];S.answers[n]=S.answers[n]||{items:[]};const A=S.answers[n].items[S.ii]=S.answers[n].items[S.ii]||{sel:[],conf:0};const j=+b.dataset.opt;if(it.type==="one")A.sel=[j];else{const x=A.sel.indexOf(j);x<0?A.sel.push(j):A.sel.splice(x,1)}render()});
+  r.querySelectorAll("[data-conf]").forEach(b=>b.onclick=()=>{const n=S.tested[S.step-3];S.answers[n]=S.answers[n]||{items:[]};const A=S.answers[n].items[S.ii]=S.answers[n].items[S.ii]||{sel:[],conf:0};A.conf=+b.dataset.conf;render()});
+  r.querySelectorAll("[data-next]").forEach(b=>b.onclick=()=>{const n=S.tested[S.step-3];if(authored(n)&&S.ii<5){S.ii++}else{S.ii=0;S.step++}render();scrollTo(0,0)});
+}
+function saveProfile(){const P=S.profile;["years","pod0","arrest"].forEach(k=>{const e=$("p-"+k);if(e)P[k]=e.value})}
+function openLegend(){$("dlgbody").innerHTML=scaleList();$("dlg").classList.add("on");$("dlgclose").focus()}
+$("dlgclose").onclick=()=>$("dlg").classList.remove("on");
+$("dlg").onclick=e=>{if(e.target.id==="dlg")$("dlg").classList.remove("on")};
+
+/* ---------- scoring ---------- */
+const PATTERNS={strong:[["ok",4],["ok",3],["ok",4],["ok",3],["ok",4],["ok",4]],unsure:[["ok",2],["ok",2],["ok",1],["ok",2],["ok",2],["ok",3]],mixed:[["ok",3],["ok",3],["S",3],["ok",2],["ok",3],["S",1]],mixed2:[["ok",3],["ok",3],["ok",3],["S",2],["ok",3],["S",2]],hazard:[["ok",4],["U",4],["ok",3],["S",3],["ok",3],["ok",4]],gap:[["ok",2],["S",1],["ok",2],["S",2],["ok",1],["ok",2]]};
+function simulate(n,p){
+  const id=n+"-"+levelOf(rating(n)),cs=CASES[id],pat=PATTERNS[p];
+  if(!cs)return {sim:p,items:pat.map(([kind,conf])=>({stub:true,kind,conf}))};
+  return {sim:p,items:pat.map(([kind,conf],i)=>{const it=cs.stages[Math.floor(i/2)].items[i%2];const okIdx=it.opts.map((o,j)=>o.f===1?j:-1).filter(j=>j>=0);let sel;
+    if(kind==="ok")sel=okIdx.slice();else if(kind==="U"){const u=it.opts.findIndex(o=>o.f==="U");sel=it.type==="one"?[u]:okIdx.concat(u)}else{const s=it.opts.findIndex(o=>o.f==="S");sel=it.type==="one"?[s>=0?s:it.opts.findIndex(o=>o.f!==1)]:okIdx.slice(0,-1)}
+    return {sel,conf}})};
+}
+function judge(n){
+  const L=levelOf(rating(n)),id=n+"-"+L,cs=CASES[id],A=S.answers[n];if(!A)return null;
+  const g={m:0,f:0,k:0,mi:0,h:0},hz=[];let pts=0,critMiss=false;
+  A.items.forEach((a,i)=>{let ok,uns;
+    if(a.stub){ok=a.kind==="ok";uns=a.kind==="U"}
+    else{const it=cs.stages[Math.floor(i/2)].items[i%2];const key=it.opts.map((o,j)=>o.f===1?j:-1).filter(j=>j>=0);ok=a.sel.length===key.length&&key.every(j=>a.sel.includes(j));uns=a.sel.some(j=>it.opts[j].f==="U");if(!ok&&uns&&a.conf>=3)hz.push(it.q.replace(" Select all that apply.","")+" → chose: "+a.sel.filter(j=>it.opts[j].f==="U").map(j=>it.opts[j].t).join("; "))}
+    const hi=a.conf>=3;if(ok){pts++;hi?g.m++:g.f++}else if(!hi)g.k++;else uns?g.h++:g.mi++;
+    if(a.stub&&!ok&&uns&&hi)hz.push("Hazard answer on simulated case "+n+"."+L);
+    const critIdx=cs?cs.stages.findIndex(s=>s.crit)*2:0;if(i===critIdx&&!ok)critMiss=true});
+  const res=critMiss||pts<=2?"Not met":pts>=5?"Met":"Partly met";
+  const perf={3:{"Met":4,"Partly met":3,"Not met":2},2:{"Met":3,"Partly met":2,"Not met":1},1:{"Met":2,"Partly met":1,"Not met":1}}[L][res];
+  const exceeded=L<3&&res==="Met"&&g.m>=5;
+  return {n,L,pts,g,res,perf,critMiss,hz,exceeded,gap:rating(n)-perf,self:rating(n)};
+}
+function plan(J){
+  const out=[],used=new Set(),byRisk=a=>a.sort((x,y)=>RISK.indexOf(x.n)-RISK.indexOf(y.n));
+  const add=(j,rule,lvl,why,probe)=>{if(out.length>=4||used.has(j.n))return;used.add(j.n);out.push({j,rule,lvl:Math.max(1,Math.min(3,lvl)),why,probe})};
+  byRisk(J.filter(j=>j.g.h>0)).forEach(j=>add(j,1,j.L===1?1:j.L-1,"Hazard answer in the module. Re-test one level down and probe the decision as a think-aloud.",j.hz));
+  byRisk(J.filter(j=>j.gap>=2||(j.self===4&&j.res==="Not met"))).forEach(j=>add(j,2,j.L-1,"Rated "+j.self+" but performed at "+j.perf+". Find the level they can work at."));
+  byRisk(J.filter(j=>j.self<=3&&j.res==="Met"&&j.g.m>=4)).forEach(j=>add(j,3,j.L+1,j.L===3?"Met at the top level with Mastery. Confirm at the same level with a new case.":"Met with mostly confident, correct answers. Check for a hidden strength one level up."));
+  byRisk(J.filter(j=>[3,4,7].includes(j.n)&&j.res==="Met"&&(j.g.f+j.g.k)>=3)).forEach(j=>add(j,4,j.L,"Right answers held with low confidence on a high-risk concept. New case at the same level."));
+  const c3=J.find(j=>j.n===3);if(c3)add(c3,5,c3.L+1,"Shared case so candidates can be compared.");
+  return out;
+}
+
+/* ---------- report ---------- */
+function report(){
+  const R=$("rep");
+  const J=S.tested.map(judge).filter(Boolean);
+  if(J.length<S.tested.length||!S.tested.length){R.innerHTML='<div class="empty"><h2>No finished module yet</h2><p>Finish the candidate module, or load a sample candidate from <strong>Presenter</strong>.</p></div>';return}
+  const P=plan(J);
+  const gaps1=J.filter(j=>j.gap===1).length,over=J.some(j=>j.self===4&&j.gap>=2)||gaps1>=3,under=J.filter(j=>j.exceeded).length>=2;
+  const pattern=over?"Overconfident":under?"Underconfident":"Accurate";
+  const H=J.reduce((s,j)=>s+j.g.h,0),crit4=J.filter(j=>j.self===4&&j.critMiss);
+  const mismatch=S.profile.pod0==="0"&&[1,3,10].some(n=>rating(n)===4);
+  const flags=[];
+  if(H>=2)flags.push(["Hazard cluster: "+H+" confident, unsafe answers across the module.",0]);
+  else if(H===1)flags.push(["One Hazard answer. It becomes a confident error only if confirmed at interview.",0]);
+  if(crit4.length)flags.push(["Critical miss on a concept rated Expert: "+crit4.map(j=>"Concept "+j.n).join(", ")+".",0]);
+  if(mismatch)flags.push(["Profile mismatch: rated Expert on Concept "+[1,3,10].filter(n=>rating(n)===4).join(", ")+" with 0 independent POD 0 recoveries in 12 months.",0]);
+  if(!flags.length)flags.push(["No red flags from the module.",1]);
+  const hi37=[3,4,7].every(n=>{const j=J.find(x=>x.n===n);return j&&j.perf>=3});
+  const lean=H>=1||crit4.length?"Interview decides. A confirmed Hazard means Not recommended at this time.":!hi37||over?"Leaning: Proceed with targeted orientation.":"Leaning: Proceed.";
+  const tot=J.reduce((s,j)=>s+j.pts,0);
+  const rows=C.map(c=>{const j=J.find(x=>x.n===c.n),R0=S.ratings[c.n];
+    if(!j)return '<tr class="unv"><td>'+c.n+'. '+esc(c.name)+'</td><td class="n">'+R0.k+'/'+R0.s+'</td><td colspan="5">Not tested · unverified self-rating</td></tr>';
+    const t=6,G=j.g,w=v=>(v/t*100)+"%";
+    const gapTxt=j.exceeded?'<span class="gap ex">Exceeded</span>':'<span class="gap '+(j.gap>=2?"p2":j.gap===1?"p1":"")+'">'+(j.gap>0?"+":"")+j.gap+'</span>';
+    return '<tr><td><strong>'+c.n+'. '+esc(c.name)+'</strong></td><td class="n">'+R0.k+'/'+R0.s+'</td><td class="n">L'+j.L+'</td><td class="n">'+j.pts+'/6'+(j.critMiss?' <span title="Critical item missed" style="color:var(--g-h)">●</span>':'')+'</td><td><div class="bar" title="Mastery '+G.m+', Fragile '+G.f+', Known gap '+G.k+', Misinformed '+G.mi+', Hazard '+G.h+'"><i class="gm" style="width:'+w(G.m)+'"></i><i class="gf" style="width:'+w(G.f)+'"></i><i class="gk" style="width:'+w(G.k)+'"></i><i class="gmi" style="width:'+w(G.mi)+'"></i><i class="gh" style="width:'+w(G.h)+'"></i></div></td><td class="n">'+j.perf+'</td><td class="n">'+gapTxt+'</td></tr>'}).join("");
+  let cells="";for(let s=4;s>=1;s--){cells+='<div class="ax">'+s+'</div>';for(let p=1;p<=4;p++){const ds=J.filter(j=>j.self===s&&j.perf===p).map(j=>'<span class="dot" title="Concept '+j.n+'">'+j.n+'</span>').join("");cells+='<div class="c'+(s-p>=2?" over":"")+(s===p?" diag":"")+'">'+ds+'</div>'}}
+  cells+='<div></div>'+[1,2,3,4].map(p=>'<div class="ax">'+p+'</div>').join("");
+  R.innerHTML='<div class="rhead"><div><div class="steplab">NPD only · not shown to the candidate</div><h1>'+esc(S.persona||"Live demo candidate")+'</h1><span class="badge">Calibration pattern: '+pattern+'</span></div><div class="note" style="text-align:right">ECG gate: passed (demo)<br>Sample data</div></div>'+
+  '<div class="facts"><div class="fact"><div class="l">Items correct</div><div class="v">'+tot+' of '+J.length*6+'</div></div><div class="fact"><div class="l">Hazard answers</div><div class="v">'+H+'</div></div><div class="fact"><div class="l">POD 0 recoveries, 12 mo</div><div class="v">'+(S.profile.pod0||"—")+'</div></div><div class="fact"><div class="l">Before interview</div><div class="v" style="font-size:16px;line-height:1.3">'+lean+'</div></div></div>'+
+  '<div class="rgrid"><div><h2 class="sec" style="margin-top:0">By concept</h2><div class="scroll"><table><thead><tr><th>Concept</th><th>Self K/S</th><th>Level</th><th>Correct</th><th>Confidence groups</th><th>Performed</th><th>Gap</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<div class="key"><span style="--c:var(--g-m)">Mastery</span><span style="--c:var(--g-f)">Fragile</span><span style="--c:var(--g-k)">Known gap</span><span style="--c:var(--g-mi)">Misinformed</span><span style="--c:var(--g-h)">Hazard</span><span>● critical item missed</span></div></div>'+
+  '<div><h2 class="sec" style="margin-top:0">Self-rating vs. performance</h2><div class="cal" role="img" aria-label="Grid of self-rating against performed level for each tested concept">'+cells+'</div><p class="note" style="margin:6px 0 0">Up: self-rating. Across: performed level. Dashed = calibrated. Shaded = rated 2 or more levels above performance.</p></div></div>'+
+  '<h2 class="sec">Red flags</h2><ul class="flags">'+flags.map(f=>'<li class="'+(f[1]?"ok":"")+'">'+esc(f[0])+'</li>').join("")+'</ul>'+
+  '<h2 class="sec">Suggested interview plan</h2>'+(P.length?'<ol class="plan">'+P.map(p=>'<li><strong>Concept '+p.j.n+' · Case '+p.j.n+'.'+p.lvl+' · Level '+p.lvl+(p.lvl===p.j.L?' (Form B)':'')+' · '+esc(TITLES[p.j.n][p.lvl-1])+'</strong><span class="why">Rule '+p.rule+'. '+esc(p.why)+'</span>'+(p.probe&&p.probe.length?'<span class="probe">Probe: '+esc(p.probe.join(" | "))+'</span>':'')+'</li>').join("")+'</ol>':'<p>No rule fired. Use the shared Concept 3 case.</p>')+
+  '<p class="note" style="margin-top:14px">The panel can change this plan. Interview results replace the module\'s performed level for any concept they re-test.</p>';
+}
+
+/* ---------- personas ---------- */
+const PERSONAS=[
+ {name:"Candidate A · \"I've done it all\"",desc:"Rates Expert across the board, but has no independent POD 0 recoveries in the last year. The December Reflective Plan pattern.",pod0:"0",years:"1–2",
+  r:{1:[4,4],2:[4,3],3:[4,4],4:[3,3],5:[3,2],6:[4,3],7:[3,3],8:[2,2],9:[3,2],10:[4,4]},p:{3:"hazard",4:"mixed",7:"mixed",2:"hazard",6:"mixed",1:"strong"}},
+ {name:"Candidate B · Quietly strong",desc:"Rates themselves Competent on nearly everything, then answers almost all of it right, and mostly with confidence.",pod0:"11–50",years:"6–10",
+  r:{1:[2,2],2:[2,2],3:[2,2],4:[2,2],5:[2,2],6:[2,2],7:[2,2],8:[2,2],9:[3,2],10:[2,2]},p:{3:"strong",4:"strong",7:"unsure",9:"strong",2:"strong",5:"mixed"}},
+ {name:"Candidate C · Calibrated",desc:"Rates Proficient on most concepts and Expert on bypass physiology, and performs about where they say they are.",pod0:"More than 50",years:"3–5",
+  r:{1:[4,3],2:[3,3],3:[3,3],4:[3,3],5:[2,2],6:[3,3],7:[3,3],8:[2,2],9:[3,3],10:[3,3]},p:{3:"strong",4:"mixed2",7:"strong",1:"strong",2:"strong",6:"mixed2"}}];
+function loadPersona(x){
+  S=blank();S.persona=x.name;S.showKey=$("showkey").checked;S.profile.pod0=x.pod0;S.profile.years=x.years;S.att=[5,4,4,4,5,4];
+  Object.entries(x.r).forEach(([n,[k,s]])=>S.ratings[n]={k,s});
+  S.tested=pickTested();S.tested.forEach(n=>S.answers[n]=simulate(n,x.p[n]||"mixed"));
+  S.step=steps().length-1;render();show("rep");
+}
+$("personas").innerHTML=PERSONAS.map((x,i)=>'<div class="pcard"><h3>'+esc(x.name)+'</h3><p>'+esc(x.desc)+'</p><button class="btn" data-persona="'+i+'">Load and open report</button></div>').join("");
+document.querySelectorAll("[data-persona]").forEach(b=>b.onclick=()=>loadPersona(PERSONAS[+b.dataset.persona]));
+$("showkey").onchange=e=>{S.showKey=e.target.checked;render()};
+$("reset").onclick=()=>{const k=$("showkey").checked;S=blank();S.showKey=k;render();show("cand")};
+
+/* ---------- views ---------- */
+const V={cand:"v-cand",rep:"v-rep",pres:"v-pres"};
+function show(v){Object.keys(V).forEach(k=>{$(k).style.display=k===v?"block":"none";$(V[k]).setAttribute("aria-pressed",k===v)});if(v==="rep")report();scrollTo(0,0)}
+Object.entries(V).forEach(([k,id])=>$(id).onclick=()=>show(k));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("dlg").classList.remove("on")});
+render();
+}
+</script>
+</body>
+</html>

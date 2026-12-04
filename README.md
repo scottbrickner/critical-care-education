@@ -10,6 +10,7 @@ Site: https://scottbrickner.github.io/critical-care-education/
 | Counting the Twitch · train-of-four & NMB for ICU RNs | `tof/` | https://scottbrickner.github.io/critical-care-education/tof/ |
 | Malignant Hyperthermia · Recognize. Mobilize. Reverse. (DRAFT, SME review; unlisted) | `malignant-hyperthermia/` | https://scottbrickner.github.io/critical-care-education/malignant-hyperthermia/ |
 | Moderate Sedation · Keep Them Talking (DRAFT, SME review; unlisted) | `moderate-sedation/` | https://scottbrickner.github.io/critical-care-education/moderate-sedation/ |
+| CTICU Pre-Hire Module · KSA self-rating + calibrated cases (DEMO, bedside feedback; unlisted) | `prehire-module/` | https://scottbrickner.github.io/critical-care-education/prehire-module/ |
 
 `swan-icu/qr-swan-icu.png` is the QR code for that page; write the same URL to the NFC tag.
 The PACU module still lives in the `pacu-education` repo and is linked from the hub page.
@@ -17,3 +18,5 @@ The PACU module still lives in the `pacu-education` repo and is linked from the 
 Add a module: new folder with its own `index.html`, add a row here and a link on the root `index.html`, commit, push.
 
 The MH and moderate sedation pages are browser previews of HealthStream SCORM packages (preview mode: no LMS, nothing recorded). They are not linked from the hub until SME review is done.
+
+The pre-hire module page is a clickable demo for bedside RN feedback before SME review. Its 9 playable cases and answer keys are visible in the page source, so treat them as demo items and retire them from the live pre-hire bank.
