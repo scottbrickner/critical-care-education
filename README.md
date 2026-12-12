@@ -11,6 +11,7 @@ Site: https://scottbrickner.github.io/critical-care-education/
 | Malignant Hyperthermia · Recognize. Mobilize. Reverse. (DRAFT, SME review; unlisted) | `malignant-hyperthermia/` | https://scottbrickner.github.io/critical-care-education/malignant-hyperthermia/ |
 | Moderate Sedation · Keep Them Talking (DRAFT, SME review; unlisted) | `moderate-sedation/` | https://scottbrickner.github.io/critical-care-education/moderate-sedation/ |
 | CTICU Pre-Hire Module · KSA self-rating + calibrated cases (DEMO, bedside feedback; unlisted) | `prehire-module/` | https://scottbrickner.github.io/critical-care-education/prehire-module/ |
+| Pre-Hire bank · SME review (unlisted; review code required; keys visible to anyone with the URL) | `prehire-sme-review/` | https://scottbrickner.github.io/critical-care-education/prehire-sme-review/ |
 | CTICU Pre-Hire Module · Form A, working build (STAFF PILOT; 4 tracks; unlisted; no keys in source) | `prehire-cticu/` | https://scottbrickner.github.io/critical-care-education/prehire-cticu/ |
 
 `swan-icu/qr-swan-icu.png` is the QR code for that page; write the same URL to the NFC tag.
