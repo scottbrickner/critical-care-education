@@ -4,7 +4,7 @@
 window.PREHIRE_CONFIG = {
   formSubmitId: "",                       // "" = no submit; candidate gets a code to email instead. Then: "scott.brickner2@med.usc.edu" for activation, then the random ID.
   subjectToken: "CTICU-PREHIRE",          // Power Automate subject filter. Keep unique to this form; no punctuation besides the hyphen.
-  bankVersion: "A1",                      // Form A, bank version 1. Must match the NPD report.
+  bankVersion: "A2",                      // Form A, bank version 2 (adds ICU foundations). The NPD report scores A1 and A2.
   runType: "Staff pilot",                 // "Staff pilot" until HR clears pre-hire data; then "Candidate".
   fallbackEmail: "scott.brickner2@med.usc.edu", // shown if the submit fails
   unitName: "CTICU (5 West)",

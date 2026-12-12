@@ -143,26 +143,50 @@ function encodeResult(o){const s=unescape(encodeURIComponent(JSON.stringify(o)))
 function decodeResult(c){c=String(c).replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");while(c.length%4)c+="=";return JSON.parse(decodeURIComponent(escape(atob(c))));}
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 
+/* ---- tracks: routed from the experience profile; the candidate never sees the track or the level ---- */
+const CF=[
+ {n:11,name:"Shock and perfusion",k:"how hypovolemic, septic and cardiogenic shock differ, and what MAP, lactate and urine output tell me",s:"recognize shock early and start the first steps with the team"},
+ {n:12,name:"Vasoactive infusions",k:"what norepinephrine, vasopressin and dobutamine each do",s:"titrate a vasoactive infusion safely within ordered parameters"},
+ {n:13,name:"Airway, oxygenation and ventilation",k:"oxygenation vs. ventilation, ABGs and ventilator alarms",s:"troubleshoot a ventilated patient and support weaning"},
+ {n:14,name:"Renal, electrolytes and glucose",k:"acute kidney injury, potassium and magnesium, and insulin infusions",s:"replace electrolytes by protocol and manage an insulin infusion"},
+ {n:15,name:"Arrhythmias and arrest",k:"unstable rhythms, ACLS and the first hour after an arrest",s:"run my role in a code and in post-arrest care"},
+ {n:16,name:"Sedation, delirium and neuro changes",k:"sedation goals, delirium and the neuro changes that need escalation",s:"assess and escalate a change in sedation, delirium or neuro status"}];
+Object.assign(TITLES,{11:["Warm and soft","Cold and wet"],12:["Trust, then verify the line","At the ceiling"],13:["The alarm is telling you something","Stiff lungs"],14:["Gap first, glucose second","Oliguria and a K of 6.6"],15:["Slow, then stopped","Wide, then twisting"],16:["Wake up, sort it out","Pupil change"]});
+const ALLC=C.concat(CF);
+const cname=n=>ALLC.find(c=>c.n===n);
+const lab=n=>n>10?"F"+(n-10):String(n);
+const TRACKS={
+ A:{name:"Experienced CTICU RN",concepts:C,risk:RISK,fixed:[3,4,7],pick:6,maxL:3,hiRisk:[3,4,7],fill:3},
+ B:{name:"Experienced ICU RN, new to CT surgery",concepts:C,risk:RISK,fixed:[3,4,7,1,5,10],pick:6,maxL:2,hiRisk:[3,4,7],fill:3},
+ C:{name:"Experienced RN, new to ICU",concepts:CF,risk:[11,15,12,13,14,16],fixed:[11,12,13,14,15,16],pick:6,maxL:2,hiRisk:[11,15,12],fill:11},
+ D:{name:"New graduate RN",concepts:CF,risk:[11,15,12,13,14,16],fixed:[11,12,13,14,15,16],pick:6,maxL:2,hiRisk:[11,15,12],fill:11}};
+const UNDER1="Less than 1";
+const has=v=>!!v&&v!==UNDER1;
+function trackOf(p){if(!has(p.rn))return "D";if(has(p.ct))return "A";if(has(p.icu))return "B";return "C";}
+const levelFor=(tr,r)=>Math.min(TRACKS[tr].maxL,levelOf(r));
+function testedFor(tr,R){const T=TRACKS[tr];const rest=T.risk.filter(n=>!T.fixed.includes(n)).sort((a,b)=>ratingOf(R,b)-ratingOf(R,a)||T.risk.indexOf(a)-T.risk.indexOf(b));return T.fixed.concat(rest).slice(0,T.pick);}
+
 /* CTICU pre-hire module, candidate side. No answer keys in this file or in cases.js. */
 (function(){
 const CFG=window.PREHIRE_CONFIG||{};const BANK=window.PREHIRE_BANK;
 const KEY="cticu-prehire-"+(CFG.bankVersion||"A1");
 const $=id=>document.getElementById(id);
 const STEPS=["start","scale","profile","rate","c0","c1","c2","c3","c4","c5","submit","done"];
-const blank=()=>({step:0,id:{name:"",email:"",req:"",attest:false},started:null,profile:{years:"",pod0:"",dev:[],arrest:"",cert:[]},att:Array(6).fill(0),ratings:Object.fromEntries(C.map(c=>[c.n,{k:0,s:0}])),tested:[],ii:0,ans:{},code:"",sent:false});
+const blank=()=>({step:0,id:{name:"",email:"",req:"",attest:false},started:null,profile:{rn:"",icu:"",ct:"",pod0:"",dev:[],arrest:"",cert:[]},att:Array(6).fill(0),ratings:Object.fromEntries(ALLC.map(c=>[c.n,{k:0,s:0}])),tr:"",tested:[],ii:0,ans:{},code:"",sent:false});
 let S=blank();
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},clear(){try{localStorage.removeItem(KEY)}catch(e){}}};
 const saved=store.get();if(saved&&saved.step>0)S=Object.assign(blank(),saved);
 let t0=Date.now();
 const pad=n=>String(n).padStart(2,"0");
-const lev=n=>levelOf(ratingOf(S.ratings,n));
+const curTr=()=>S.tr||trackOf(S.profile);
+const lev=n=>levelFor(curTr(),ratingOf(S.ratings,n));
 
 function rail(eyebrow,num,of){return '<aside class="rail" aria-hidden="true"><div class="eyebrow">'+eyebrow+'</div><div class="idx">'+num+'</div><div class="tick"></div>'+(of?'<div class="of">'+of+'</div>':'')+'</aside>';}
 function prog(){const cur=S.step;return '<div class="prog" aria-hidden="true">'+STEPS.slice(0,-1).map((s,i)=>'<i class="'+(i<cur?"on":i===cur?"now":"")+'"></i>').join("")+'</div>';}
 function scaleList(){return '<div class="scale">'+LEVELS.map(l=>'<div class="lvl"><span class="n">'+l.n+'</span><div><strong>'+l.b+'</strong>'+l.d+'</div></div>').join("")+'</div>';}
 
 function vStart(){const I=S.id;const ok=I.name.trim()&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(I.email.trim())&&I.attest;
- return rail("Pre-hire","01","Start")+'<main class="zone">'+prog()+'<h1>CTICU experienced RN pre-hire module</h1><p class="lede">Six short unfolding cases from cardiac surgical ICU care, chosen by how you rate yourself. About '+(CFG.minutes||45)+' minutes. You won\'t see a score; we go over your answers with you at the interview.</p>'+
+ return rail("Pre-hire","01","Start")+'<main class="zone">'+prog()+'<h1>CTICU experienced RN pre-hire module</h1><p class="lede">Six short unfolding critical care cases, chosen by how you rate yourself. About '+(CFG.minutes||45)+' minutes. You won\'t see a score; we go over your answers with you at the interview.</p>'+
  '<div class="block"><div class="field"><label for="i-name">Full name</label><input type="text" id="i-name" autocomplete="name" value="'+esc(I.name)+'"></div>'+
  '<div class="field"><label for="i-email">Email</label><input type="email" id="i-email" autocomplete="email" value="'+esc(I.email)+'"></div>'+
  '<div class="field"><label for="i-req">Requisition or position number <span class="note">(if you have it)</span></label><input type="text" id="i-req" value="'+esc(I.req)+'"></div>'+
@@ -170,15 +194,18 @@ function vStart(){const I=S.id;const ok=I.name.trim()&&/^[^@\s]+@[^@\s]+\.[^@\s]
  '<div class="callout c"><span class="ml">Before you start</span>Use one device and one browser. Your place is saved on this device if you step away. Once the cases start, you can\'t go back to change an answer.</div>'+
  '<div class="btnrow"><button class="btn" data-go="1"'+(ok?"":" disabled")+'>Continue</button></div></main>';}
 
-function vScale(){return rail("The scale","02","Read first")+'<main class="zone">'+prog()+'<h1>One scale for every rating</h1><p class="lede">Rate what you can do today, in a cardiac surgical ICU, without a preceptor. Your ratings decide which version of each case you get. After every answer you\'ll use the same scale to say how sure you are. An honest "I\'d check first" is worth more than a high number.</p><div class="block">'+scaleList()+'</div><div class="btnrow"><button class="btn ghost" data-go="0">Back</button><button class="btn" data-go="2">Continue</button></div></main>';}
+function vScale(){return rail("The scale","02","Read first")+'<main class="zone">'+prog()+'<h1>One scale for every rating</h1><p class="lede">Rate what you can do today, in the unit you\'re applying to, without a preceptor. Your ratings decide which version of each case you get. After every answer you\'ll use the same scale to say how sure you are. An honest "I\'d check first" is worth more than a high number.</p><div class="block">'+scaleList()+'</div><div class="btnrow"><button class="btn ghost" data-go="0">Back</button><button class="btn" data-go="2">Continue</button></div></main>';}
 
 function vProfile(){const P=S.profile;
  const sel=(id,opts,v)=>'<select id="'+id+'"><option value="">Choose…</option>'+opts.map(x=>'<option'+(x===v?" selected":"")+'>'+esc(x)+'</option>').join("")+'</select>';
  const chips=(k,opts)=>'<div class="chips">'+opts.map(x=>'<button class="chip" data-chip="'+k+'" data-v="'+esc(x)+'" aria-pressed="'+P[k].includes(x)+'">'+esc(x)+'</button>').join("")+'</div>';
- const ok=P.years&&P.pod0&&P.arrest&&S.att.every(Boolean);
+ const showPod=has(P.icu)||has(P.ct);const ok=P.rn&&P.icu&&P.ct&&(!showPod||P.pod0)&&P.arrest&&S.att.every(Boolean);
+ const YRS=["Less than 1","1–2","3–5","6–10","More than 10"];
  return rail("Experience","03","Profile")+'<main class="zone">'+prog()+'<h1>Your experience</h1><div class="block">'+
- '<div class="field"><label for="p-years">Years in a CTICU or CVICU</label>'+sel("p-years",["Less than 1","1–2","3–5","6–10","More than 10"],P.years)+'</div>'+
- '<div class="field"><label for="p-pod0">POD 0 cardiac surgery recoveries you managed on your own in the last 12 months</label>'+sel("p-pod0",["0","1–10","11–50","More than 50"],P.pod0)+'</div>'+
+ '<div class="field"><label for="p-rn">Years as a registered nurse</label>'+sel("p-rn",YRS,P.rn)+'</div>'+
+ '<div class="field"><label for="p-icu">Years in any adult ICU</label>'+sel("p-icu",YRS,P.icu)+'</div>'+
+ '<div class="field"><label for="p-ct">Years in a cardiothoracic or cardiovascular surgical ICU</label>'+sel("p-ct",YRS,P.ct)+'</div>'+
+ (showPod?'<div class="field"><label for="p-pod0">Fresh post-op cardiac surgery patients (day of surgery) you managed on your own in the last 12 months</label>'+sel("p-pod0",["0","1–10","11–50","More than 50"],P.pod0)+'</div>':'')+
  '<div class="field"><span class="q">Devices you manage on your own</span>'+chips("dev",["Epicardial pacing","PA catheter","IABP","Impella","ECMO","CRRT"])+'</div>'+
  '<div class="field"><label for="p-arrest">Your role in a post-cardiac-surgery arrest or bedside resternotomy</label>'+sel("p-arrest",["None","Observer","Team member","Lead RN"],P.arrest)+'</div>'+
  '<div class="field" style="margin:0"><span class="q">Certifications</span>'+chips("cert",["CCRN","CSC","CMC","Other"])+'</div></div>'+
@@ -187,13 +214,13 @@ function vProfile(){const P=S.profile;
  '<div class="btnrow"><button class="btn ghost" data-go="1">Back</button><button class="btn" data-go="3"'+(ok?"":" disabled")+'>Continue</button></div>'+(ok?"":'<p class="note" style="text-align:right">Answer every question to continue. Devices and certifications can be left blank.</p>')+'</main>';}
 
 function seg(attr,n,v){return '<div class="seg" role="group">'+LEVELS.map(l=>'<button data-'+attr+'="'+n+'" data-v="'+l.n+'" aria-pressed="'+(v===l.n)+'" title="'+l.b+'" aria-label="'+l.n+' '+l.b+'">'+l.n+'</button>').join("")+'</div>';}
-function vRate(){const all=C.every(c=>S.ratings[c.n].k&&S.ratings[c.n].s);
- return rail("Self-rating","04","10 concepts")+'<main class="zone">'+prog()+'<h1>Rate yourself on 10 concepts</h1><p class="lede">1 Advanced beginner · 2 Competent · 3 Proficient · 4 Expert. <button class="linkbtn" data-legend>What do the levels mean?</button></p>'+
- C.map(c=>{const R=S.ratings[c.n];return '<div class="rate"><span class="num">'+c.n+'</span><span class="nm">'+esc(c.name)+'</span><div class="ks"><span>I can explain '+esc(c.k)+'.</span>'+seg("rk",c.n,R.k)+'<span>At the bedside, I can '+esc(c.s)+'.</span>'+seg("rs",c.n,R.s)+'</div></div>'}).join("")+
+function vRate(){const CS=TRACKS[curTr()].concepts;const all=CS.every(c=>S.ratings[c.n].k&&S.ratings[c.n].s);
+ return rail("Self-rating","04",CS.length+" concepts")+'<main class="zone">'+prog()+'<h1>Rate yourself on '+CS.length+' concepts</h1><p class="lede">1 Advanced beginner · 2 Competent · 3 Proficient · 4 Expert. <button class="linkbtn" data-legend>What do the levels mean?</button></p>'+
+ CS.map((c,ci)=>{const R=S.ratings[c.n];return '<div class="rate"><span class="num">'+(ci+1)+'</span><span class="nm">'+esc(c.name)+'</span><div class="ks"><span>I can explain '+esc(c.k)+'.</span>'+seg("rk",c.n,R.k)+'<span>At the bedside, I can '+esc(c.s)+'.</span>'+seg("rs",c.n,R.s)+'</div></div>'}).join("")+
  '<div class="callout c"><span class="ml">Next</span>Your ratings lock when the cases start.</div>'+
  '<div class="btnrow"><button class="btn ghost" data-go="2">Back</button><button class="btn" id="startcases"'+(all?"":" disabled")+'>Start the cases</button></div>'+(all?"":'<p class="note" style="text-align:right">Rate every statement to continue.</p>')+'</main>';}
 
-function vCase(i){const n=S.tested[i],L=lev(n),cs=BANK.cases[n+"-"+L],c=C[n-1];
+function vCase(i){const n=S.tested[i],L=lev(n),cs=BANK.cases[n+"-"+L],c=cname(n);
  const si=Math.floor(S.ii/2),stg=cs.stages[si],it=stg.items[S.ii%2];
  const A=(S.ans[n]||[])[S.ii]||{s:[],c:0};const ready=A.s.length&&A.c;
  const prev=cs.stages.slice(0,si).map((s,j)=>'<div><strong>Stage '+(j+1)+' · '+esc(s.label)+':</strong> '+esc(s.data)+'</div>').join("");
@@ -219,19 +246,19 @@ function render(){const name=STEPS[S.step];let h="";
 
 function go(s){S.step=s;render();scrollTo(0,0);const h=document.querySelector("main h1,main h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}}
 function readStart(){const I=S.id;["name","email","req"].forEach(k=>{const e=$("i-"+k);if(e)I[k]=e.value});const a=$("i-att");if(a)I.attest=a.checked;}
-function readProfile(){["years","pod0","arrest"].forEach(k=>{const e=$("p-"+k);if(e)S.profile[k]=e.value});}
+function readProfile(){["rn","icu","ct","pod0","arrest"].forEach(k=>{const e=$("p-"+k);if(e)S.profile[k]=e.value});if(!(has(S.profile.icu)||has(S.profile.ct)))S.profile.pod0="";}
 function keep(fn){const y=scrollY;fn();render();scrollTo(0,y);}
 
 function bind(){const r=$("root");
  r.querySelectorAll("#i-name,#i-email,#i-req").forEach(e=>e.oninput=()=>{readStart();const b=r.querySelector("[data-go='1']");const I=S.id;b.disabled=!(I.name.trim()&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(I.email.trim())&&I.attest);store.set()});
  const at=$("i-att");if(at)at.onchange=()=>keep(readStart);
- r.querySelectorAll("#p-years,#p-pod0,#p-arrest").forEach(e=>e.onchange=()=>keep(readProfile));
+ r.querySelectorAll("#p-rn,#p-icu,#p-ct,#p-pod0,#p-arrest").forEach(e=>e.onchange=()=>keep(readProfile));
  r.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(S.step===0){readStart();if(!S.started)S.started=Date.now()}if(S.step===2)readProfile();go(+b.dataset.go)});
  r.querySelectorAll("[data-legend]").forEach(b=>b.onclick=()=>{$("dlgbody").innerHTML=scaleList();$("dlg").showModal()});
  r.querySelectorAll("[data-chip]").forEach(b=>b.onclick=()=>keep(()=>{readProfile();const a=S.profile[b.dataset.chip],v=b.dataset.v,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}));
  r.querySelectorAll("[data-att]").forEach(b=>b.onclick=()=>keep(()=>{readProfile();S.att[+b.dataset.att]=+b.dataset.v}));
  r.querySelectorAll("[data-rk],[data-rs]").forEach(b=>b.onclick=()=>keep(()=>{const k=b.dataset.rk?"k":"s";S.ratings[b.dataset.rk||b.dataset.rs][k]=+b.dataset.v}));
- const sc=$("startcases");if(sc)sc.onclick=()=>{S.tested=pickTested(S.ratings);S.ans={};S.ii=0;t0=Date.now();go(4)};
+ const sc=$("startcases");if(sc)sc.onclick=()=>{S.tr=trackOf(S.profile);S.tested=testedFor(S.tr,S.ratings);S.ans={};S.ii=0;t0=Date.now();go(4)};
  const cur=()=>{const n=S.tested[S.step-4];S.ans[n]=S.ans[n]||[];return S.ans[n][S.ii]=S.ans[n][S.ii]||{s:[],c:0,ms:0}};
  r.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>keep(()=>{const n=S.tested[S.step-4],it=BANK.cases[n+"-"+lev(n)].stages[Math.floor(S.ii/2)].items[S.ii%2],A=cur(),j=+b.dataset.opt;if(it.type==="one")A.s=[j];else{const x=A.s.indexOf(j);x<0?A.s.push(j):A.s.splice(x,1);A.s.sort()}}));
  r.querySelectorAll("[data-conf]").forEach(b=>b.onclick=()=>keep(()=>{cur().c=+b.dataset.conf}));
@@ -242,15 +269,15 @@ function bind(){const r=$("root");
 }
 
 /* ---- submit: one CSV_COLS list feeds csv_header and csv_row (see static-form-to-sharepoint) ---- */
-const CSV_COLS=["Submitted","RunType","CandidateName","CandidateEmail","Requisition","BankVersion","DurationMin","YearsCTICU","POD0Recoveries","TestedConcepts","ResultCode"];
+const CSV_COLS=["Submitted","RunType","Track","CandidateName","CandidateEmail","Requisition","BankVersion","DurationMin","YearsRN","YearsICU","YearsCTICU","POD0Recoveries","TestedConcepts","ResultCode"];
 /* Every field quoted, always: the flow splits on '","' and a bare field breaks it. */
 const q=x=>'"'+String(x==null?"":x).replace(/"/g,'""')+'"';
 const csvLine=a=>a.map(q).join(",");
 function buildResult(){const now=Date.now();
  const res={v:CFG.bankVersion||"A1",run:CFG.runType||"",nm:S.id.name.trim(),em:S.id.email.trim(),rq:S.id.req.trim(),ts:new Date(now).toISOString(),dur:Math.round((now-(S.started||now))/60000),
-  p:S.profile,at:S.att,r:C.map(c=>[S.ratings[c.n].k,S.ratings[c.n].s]),t:S.tested.map(n=>[n,lev(n)]),
+  tr:S.tr,p:S.profile,at:S.att,r:Object.fromEntries(TRACKS[S.tr].concepts.map(c=>[c.n,[S.ratings[c.n].k,S.ratings[c.n].s]])),t:S.tested.map(n=>[n,lev(n)]),
   a:Object.fromEntries(S.tested.map(n=>[n,(S.ans[n]||[]).map(A=>[A.s,A.c,Math.round((A.ms||0)/1000)])]))};
- const row={Submitted:res.ts,RunType:res.run,CandidateName:res.nm,CandidateEmail:res.em,Requisition:res.rq,BankVersion:res.v,DurationMin:res.dur,YearsCTICU:S.profile.years,POD0Recoveries:S.profile.pod0,TestedConcepts:res.t.map(x=>x.join(".")).join(" "),ResultCode:encodeResult(res)};
+ const row={Submitted:res.ts,RunType:res.run,Track:TRACKS[S.tr].name,YearsRN:S.profile.rn,YearsICU:S.profile.icu,YearsCTICU:S.profile.ct,CandidateName:res.nm,CandidateEmail:res.em,Requisition:res.rq,BankVersion:res.v,DurationMin:res.dur,POD0Recoveries:S.profile.pod0,TestedConcepts:res.t.map(x=>lab(x[0])+"."+x[1]).join(" "),ResultCode:encodeResult(res)};
  return row;}
 async function submit(){const btn=$("send"),msg=$("sendmsg");btn.disabled=true;btn.textContent="Sending…";
  const row=buildResult();S.code=row.ResultCode;store.set();
