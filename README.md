@@ -13,6 +13,7 @@ Site: https://scottbrickner.github.io/critical-care-education/
 | CTICU Pre-Hire Module · KSA self-rating + calibrated cases (DEMO, bedside feedback; unlisted) | `prehire-module/` | https://scottbrickner.github.io/critical-care-education/prehire-module/ |
 | Pre-Hire bank · SME review (unlisted; review code required; keys visible to anyone with the URL) | `prehire-sme-review/` | https://scottbrickner.github.io/critical-care-education/prehire-sme-review/ |
 | CTICU Pre-Hire Module · Form A, working build (STAFF PILOT; 4 tracks; unlisted; no keys in source) | `prehire-cticu/` | https://scottbrickner.github.io/critical-care-education/prehire-cticu/ |
+| 5 West hub · SME review portal (wave 1 drip cards; Clinical Ladder points; unlisted; @med.usc.edu one-time-code sign-in) | `hub-sme-review/` | https://scottbrickner.github.io/critical-care-education/hub-sme-review/ |
 
 `swan-icu/qr-swan-icu.png` is the QR code for that page; write the same URL to the NFC tag.
 The PACU module still lives in the `pacu-education` repo and is linked from the hub page.
@@ -24,3 +25,5 @@ The MH and moderate sedation pages are browser previews of HealthStream SCORM pa
 The pre-hire module page is a clickable demo for bedside RN feedback before SME review. Its 9 playable cases and answer keys are visible in the page source, so treat them as demo items and retire them from the live pre-hire bank.
 
 `prehire-cticu/` is the working pre-hire module. It ships stems and options only; the answer keys and scoring live in a private NPD report, never in this repo. Settings are in `prehire-cticu/config.js` (FormSubmit ID, run type, bank version). Keep `runType` at "Staff pilot" until HR clears pre-hire candidate data. Four tracks (experienced CTICU, ICU new to CT, RN new to ICU, new grad) routed from the profile. Items are drafts pending SME review.
+
+`hub-sme-review/` is built, not hand-edited: `node scripts/build.mjs <5west-knowledge-hub> dist` reads the cards straight from the hub repo, then copy `dist/index.html` here. Backend is the `hub_` tables in the shared Supabase project; sign-in is an email one-time code and only confirmed @med.usc.edu emails can save. The page carries the publishable key only. After any rebuild, sign in as admin and run Admin → Tools → Sync cards.
