@@ -153,6 +153,24 @@ function pickTested(R){const fixed=[3,4,7];const rest=RISK.filter(n=>!fixed.incl
 function encodeResult(o){const s=unescape(encodeURIComponent(JSON.stringify(o)));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 function decodeResult(c){c=String(c).replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");while(c.length%4)c+="=";return JSON.parse(decodeURIComponent(escape(atob(c))));}
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+/* Send results. mode "http": Power Automate "When an HTTP request is received" (Who can trigger: Anyone).
+   Sent as text/plain so the browser skips the CORS preflight; the flow parses it as JSON.
+   Returns "ok" (confirmed), "maybe" (request left the browser but the reply couldn't be read), or "fail". */
+async function sendResult(CFG,row,subject){
+ const mode=CFG.submitMode||(CFG.httpUrl?"http":"formsubmit");
+ const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),20000);
+ try{
+  if(mode==="http"){
+   if(!CFG.httpUrl)return "fail";
+   const payload=Object.assign({token:CFG.httpToken||"",form:CFG.formId||""},row);
+   try{const r=await fetch(CFG.httpUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(payload),signal:ctl.signal});return r.ok?"ok":"fail";}
+   catch(e){if(e.name==="AbortError")return "fail";return "maybe";}
+  }
+  if(!CFG.formSubmitId)return "fail";
+  const r=await fetch("https://formsubmit.co/ajax/"+encodeURIComponent(CFG.formSubmitId),{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(Object.assign({_subject:subject,_template:"table",_captcha:"false"},row.__email||{},{csv_header:row.__csvHeader,csv_row:row.__csvRow})),signal:ctl.signal});
+  const j=await r.json().catch(()=>({}));return r.ok&&String(j.success)!=="false"?"ok":"fail";
+ }catch(e){return "fail"}finally{clearTimeout(tm)}
+}
 
 /* ---- tracks: routed from the experience profile; the candidate never sees the track or the level ---- */
 const CF=[
@@ -186,9 +204,12 @@ const HUB=CFG.hubBase||"";const LINKS=window.STAFF_HUBLINKS||{};
 const $=id=>document.getElementById(id);
 const NCASE=REL.focus.length;
 const STEPS=["start","read","profile","rate"].concat(REL.focus.map((_,i)=>"c"+i)).concat(["submit","done"]);
-const blank=()=>({step:0,id:{name:"",email:""},started:null,profile:{rn:"",ct:"",cert:[]},ratings:Object.fromEntries(C.map(c=>[c.n,{k:0,s:0}])),ii:0,ans:{},code:"",sent:false});
+const blank=()=>({step:0,id:{name:(window.LMS&&LMS.ok)?LMS.name:"",email:""},started:null,profile:{rn:"",ct:"",cert:[]},ratings:Object.fromEntries(C.map(c=>[c.n,{k:0,s:0}])),ii:0,ans:{},code:"",sent:false});
 let S=blank();
-const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},clear(){try{localStorage.removeItem(KEY)}catch(e){}}};
+const LMSOK=!!(window.LMS&&LMS.ok);
+/* In HealthStream, progress lives in SCORM suspend_data; on the web, in localStorage. The result code isn't saved (size). */
+const store=LMSOK?{get(){const o=LMS.load();return o&&o.rel===CFG.activeRelease?o.s:null},set(){const c=Object.assign({},S,{code:""});LMS.save({rel:CFG.activeRelease,s:c})},clear(){LMS.clear()}}
+ :{get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},clear(){try{localStorage.removeItem(KEY)}catch(e){}}};
 const saved=store.get();if(saved&&saved.step>0)S=Object.assign(blank(),saved);
 let t0=Date.now();
 const pad=n=>String(n).padStart(2,"0");
@@ -198,12 +219,13 @@ const rail=(e,num,of)=>'<aside class="rail" aria-hidden="true"><div class="eyebr
 const prog=()=>'<div class="prog" aria-hidden="true">'+STEPS.slice(0,-1).map((s,i)=>'<i class="'+(i<S.step?"on":i===S.step?"now":"")+'"></i>').join("")+'</div>';
 const scaleList=()=>'<div class="scale">'+LEVELS.map(l=>'<div class="lvl"><span class="n">'+l.n+'</span><div><strong>'+l.b+'</strong>'+l.d+'</div></div>').join("")+'</div>';
 
-function vStart(){const I=S.id,ok=I.name.trim()&&okEmail(I.email);
+function vStart(){const I=S.id,ok=I.name.trim()&&(LMSOK?(!I.email.trim()||okEmail(I.email)):okEmail(I.email));
  return rail("5 West","01",esc(REL.label)+" · "+esc(REL.title||""))+'<main class="zone">'+prog()+
  '<h1>Show what you know. Find what\'s next.</h1><p class="lede">A 15-minute look at your CTICU expertise: a few self-ratings and short cases.</p>'+
  '<div class="facts2"><div><span class="ml">You get</span>a private summary of your strengths, plus resources for your growth areas and for certification prep.</div><div><span class="ml">Who sees it</span>Nursing Professional Development, to support your development and plan unit education.</div></div>'+
+ (LMSOK?'<div class="block"><p style="margin:0">Signed in through HealthStream as <strong>'+esc(I.name)+'</strong>.</p><input type="hidden" id="i-name" value="'+esc(I.name)+'"><div class="field" style="margin-top:12px"><label for="i-email">Work email <span class="note">(optional)</span></label><input type="email" id="i-email" autocomplete="email" value="'+esc(I.email)+'"></div></div>':
  '<div class="block"><div class="field"><label for="i-name">Your name</label><input type="text" id="i-name" autocomplete="name" value="'+esc(I.name)+'"></div>'+
- '<div class="field"><label for="i-email">Work email</label><input type="email" id="i-email" autocomplete="email" value="'+esc(I.email)+'"></div></div>'+
+ '<div class="field"><label for="i-email">Work email</label><input type="email" id="i-email" autocomplete="email" value="'+esc(I.email)+'"></div></div>')+
  '<div class="btnrow"><button class="btn" data-go="1"'+(ok?"":" disabled")+'>Continue</button></div></main>';}
 
 function vRead(){return rail("Read first","02","")+'<main class="zone">'+prog()+'<h1>Before you start</h1>'+
@@ -252,7 +274,7 @@ function summary(){const sc=C.map(c=>({c,r:ratingOf(S.ratings,c.n),sum:S.ratings
  '<div class="callout g" style="margin-top:14px"><span class="ml">Certification prep</span>Working toward CCRN or CSC? These three are a good place to start. Cardiovascular content is the largest part of both exams.</div></div></div>';}
 
 function vDone(){return rail("Your summary","✓","")+'<main class="zone"><h1>Thank you</h1><p class="lede">Here\'s your private summary, based on how you rated yourself. Nursing Professional Development will see how the cases went and can talk them through with you any time.</p>'+summary()+
- (S.sent?'':fallback())+'<hr class="rule"><p class="note noprint">This summary stays on this device. To keep a copy, print it or save it as a PDF from your browser.</p><button class="linkbtn noprint" id="restart">Start over for a different person on this device</button></main>';}
+ (S.sent===true?'':S.sent==="maybe"?'<details style="margin-top:14px"><summary class="note">Backup code (only if we ask for it)</summary><textarea class="code" readonly rows="5">'+esc(S.code)+'</textarea></details>':fallback())+'<hr class="rule"><p class="note noprint">'+(LMSOK?'You\'re done in HealthStream. To keep a copy of this summary, print it or save it as a PDF before you close.':'This summary stays on this device. To keep a copy, print it or save it as a PDF from your browser.')+'</p>'+(LMSOK?'':'<button class="linkbtn noprint" id="restart">Start over for a different person on this device</button>')+'</main>';}
 
 function fallback(){const subj=encodeURIComponent((CFG.subjectToken||"CTICU-STAFFCHECK")+" | "+S.id.name);const body=encodeURIComponent("Result code:\n"+S.code);
  return '<div class="callout c" style="margin-top:18px"><span class="ml">One more step</span>Your answers didn\'t send automatically. Copy the code below and email it to '+esc(CFG.fallbackEmail)+'.</div><textarea class="code" id="code" readonly rows="5">'+esc(S.code)+'</textarea><div class="btnrow" style="justify-content:flex-start"><button class="btn" id="copy">Copy code</button><a class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:'+esc(CFG.fallbackEmail)+'?subject='+subj+'&body='+body+'">Open an email</a></div><p id="copied" class="note" aria-live="polite"></p>';}
@@ -267,7 +289,7 @@ function readStart(){["name","email"].forEach(k=>{const e=$("i-"+k);if(e)S.id[k]
 function readProfile(){["rn","ct"].forEach(k=>{const e=$("p-"+k);if(e)S.profile[k]=e.value})}
 const firstCase=STEPS.indexOf("c0");
 function bind(){const r=$("root");
- r.querySelectorAll("#i-name,#i-email").forEach(e=>e.oninput=()=>{readStart();r.querySelector("[data-go='1']").disabled=!(S.id.name.trim()&&okEmail(S.id.email));store.set()});
+ r.querySelectorAll("#i-name,#i-email").forEach(e=>e.oninput=()=>{readStart();r.querySelector("[data-go='1']").disabled=!(S.id.name.trim()&&(LMSOK?(!S.id.email.trim()||okEmail(S.id.email)):okEmail(S.id.email)));store.set()});
  r.querySelectorAll("#p-rn,#p-ct").forEach(e=>e.onchange=()=>keep(readProfile));
  r.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(S.step===0){readStart();if(!S.started)S.started=Date.now()}if(S.step===2)readProfile();go(+b.dataset.go)});
  r.querySelectorAll("[data-legend]").forEach(b=>b.onclick=()=>{$("dlgbody").innerHTML=scaleList();$("dlg").showModal()});
@@ -283,20 +305,19 @@ function bind(){const r=$("root");
  const cp=$("copy");if(cp)cp.onclick=()=>{const t=$("code");t.select();let ok=false;try{navigator.clipboard.writeText(S.code);ok=true}catch(e){try{ok=document.execCommand("copy")}catch(_){}}$("copied").textContent=ok?"Copied.":"Select the code and copy it."};}
 
 /* one CSV_COLS list feeds csv_header and csv_row; every field quoted (see static-form-to-sharepoint) */
-const CSV_COLS=["Submitted","Release","BankVersion","NurseName","NurseEmail","YearsRN","YearsCTICU","Certifications","DurationMin","FocusCases","ResultCode"];
+const CSV_COLS=["Submitted","Release","BankVersion","NurseName","NurseEmail","YearsRN","YearsCTICU","Certifications","DurationMin","FocusCases","Source","LmsId","ResultCode"];
 const q=x=>'"'+String(x==null?"":x).replace(/"/g,'""')+'"';const csvLine=a=>a.map(q).join(",");
 function buildRow(){const now=Date.now();
- const res={v:CFG.bankVersion||"B1",rel:CFG.activeRelease,nm:S.id.name.trim(),em:S.id.email.trim().toLowerCase(),ts:new Date(now).toISOString(),dur:Math.round((now-(S.started||now))/60000),
+ const res={v:CFG.bankVersion||"B1",rel:CFG.activeRelease,nm:S.id.name.trim(),em:S.id.email.trim().toLowerCase()||((window.LMS&&LMS.ok)?"hs:"+LMS.id:""),ts:new Date(now).toISOString(),dur:Math.round((now-(S.started||now))/60000),
   p:S.profile,r:Object.fromEntries(C.map(c=>[c.n,[S.ratings[c.n].k,S.ratings[c.n].s]])),t:REL.focus.map(n=>[n,lev(n)]),
   a:Object.fromEntries(REL.focus.map(n=>[n,(S.ans[n]||[]).map(A=>[A.s,A.c,Math.round((A.ms||0)/1000)])]))};
- return {Submitted:res.ts,Release:res.rel,BankVersion:res.v,NurseName:res.nm,NurseEmail:res.em,YearsRN:S.profile.rn,YearsCTICU:S.profile.ct,Certifications:S.profile.cert.join("; "),DurationMin:res.dur,FocusCases:res.t.map(x=>x.join(".")).join(" "),ResultCode:encodeResult(res)};}
+ return {Submitted:res.ts,Release:res.rel,BankVersion:res.v,NurseName:res.nm,NurseEmail:S.id.email.trim().toLowerCase(),YearsRN:S.profile.rn,YearsCTICU:S.profile.ct,Certifications:S.profile.cert.join("; "),DurationMin:res.dur,FocusCases:res.t.map(x=>x.join(".")).join(" "),Source:(window.LMS&&LMS.ok)?"HealthStream":"Web",LmsId:(window.LMS&&LMS.ok)?LMS.id:"",ResultCode:encodeResult(res)};}
 async function submit(){const b=$("send");b.disabled=true;b.textContent="Sending…";const row=buildRow();S.code=row.ResultCode;store.set();
- if(!CFG.formSubmitId){S.sent=false;go(STEPS.length-1);return}
- const body={_subject:(CFG.subjectToken||"CTICU-STAFFCHECK")+" | "+row.Release+" | "+row.NurseName,_template:"table",_captcha:"false","Nurse":row.NurseName,"Email":row.NurseEmail,"Release":row.Release,"Minutes":row.DurationMin,"Cases":row.FocusCases,csv_header:csvLine(CSV_COLS),csv_row:"[[CSV]]"+csvLine(CSV_COLS.map(c=>row[c]))+"[[/CSV]]"};
- try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),20000);
-  const r=await fetch("https://formsubmit.co/ajax/"+encodeURIComponent(CFG.formSubmitId),{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body),signal:ctl.signal});
-  clearTimeout(tm);const j=await r.json().catch(()=>({}));S.sent=r.ok&&String(j.success)!=="false"}catch(e){S.sent=false}
- go(STEPS.length-1);}
+ const data=Object.fromEntries(CSV_COLS.map(c=>[c,row[c]]));
+ if((CFG.submitMode||"")!=="http"){data.__email={"Nurse":row.NurseName,"Email":row.NurseEmail,"Release":row.Release,"Minutes":row.DurationMin,"Cases":row.FocusCases};data.__csvHeader=csvLine(CSV_COLS);data.__csvRow="[[CSV]]"+csvLine(CSV_COLS.map(c=>row[c]))+"[[/CSV]]"}
+ const r=await sendResult(CFG,data,(CFG.subjectToken||"CTICU-STAFFCHECK")+" | "+row.Release+" | "+row.NurseName);
+ S.sent=r==="ok"?true:r==="maybe"?"maybe":false;if(window.LMS&&LMS.ok)LMS.complete();go(STEPS.length-1);}
+
 $("dlgclose").onclick=()=>$("dlg").close();
 if(S.step>=firstCase&&S.step<firstCase+NCASE&&!Object.keys(S.ans).length&&S.ii>0)S.step=STEPS.indexOf("rate");
 render();

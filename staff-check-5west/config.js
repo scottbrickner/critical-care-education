@@ -7,7 +7,11 @@ window.STAFF_CONFIG = {
     R2: { label: "Q4 2027", title: "Rhythm, drips and breathing", focus: [7, 6, 8] }
   },
   bankVersion: "B1",                       // Form B, version 1. Must match the NPD dashboard.
-  formSubmitId: "",                        // "" = no submit; nurse gets a code to email instead
+  submitMode: "http",                      // "http" = Power Automate HTTP trigger (primary); "formsubmit" = FormSubmit fallback
+  httpUrl: "",                             // paste the flow's HTTP POST URL here
+  httpToken: "sc-33ca037cd3b5",                  // the flow rejects posts without this token (a junk filter, not a password)
+  formId: "staffcheck",
+  formSubmitId: "",                        // only used when submitMode is "formsubmit"
   subjectToken: "CTICU-STAFFCHECK",        // Power Automate subject filter; unique to this form
   fallbackEmail: "scott.brickner2@med.usc.edu",
   hubBase: "https://scottbrickner.github.io/5west-knowledge-hub/"

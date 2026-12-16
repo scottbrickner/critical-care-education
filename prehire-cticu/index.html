@@ -142,6 +142,24 @@ function pickTested(R){const fixed=[3,4,7];const rest=RISK.filter(n=>!fixed.incl
 function encodeResult(o){const s=unescape(encodeURIComponent(JSON.stringify(o)));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 function decodeResult(c){c=String(c).replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");while(c.length%4)c+="=";return JSON.parse(decodeURIComponent(escape(atob(c))));}
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+/* Send results. mode "http": Power Automate "When an HTTP request is received" (Who can trigger: Anyone).
+   Sent as text/plain so the browser skips the CORS preflight; the flow parses it as JSON.
+   Returns "ok" (confirmed), "maybe" (request left the browser but the reply couldn't be read), or "fail". */
+async function sendResult(CFG,row,subject){
+ const mode=CFG.submitMode||(CFG.httpUrl?"http":"formsubmit");
+ const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),20000);
+ try{
+  if(mode==="http"){
+   if(!CFG.httpUrl)return "fail";
+   const payload=Object.assign({token:CFG.httpToken||"",form:CFG.formId||""},row);
+   try{const r=await fetch(CFG.httpUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(payload),signal:ctl.signal});return r.ok?"ok":"fail";}
+   catch(e){if(e.name==="AbortError")return "fail";return "maybe";}
+  }
+  if(!CFG.formSubmitId)return "fail";
+  const r=await fetch("https://formsubmit.co/ajax/"+encodeURIComponent(CFG.formSubmitId),{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(Object.assign({_subject:subject,_template:"table",_captcha:"false"},row.__email||{},{csv_header:row.__csvHeader,csv_row:row.__csvRow})),signal:ctl.signal});
+  const j=await r.json().catch(()=>({}));return r.ok&&String(j.success)!=="false"?"ok":"fail";
+ }catch(e){return "fail"}finally{clearTimeout(tm)}
+}
 
 /* ---- tracks: routed from the experience profile; the candidate never sees the track or the level ---- */
 const CF=[
@@ -234,8 +252,9 @@ function vCase(i){const n=S.tested[i],L=lev(n),cs=BANK.cases[n+"-"+L],c=cname(n)
 
 function vSubmit(){return rail("Finish","✓","Submit")+'<main class="zone">'+prog()+'<h1>Ready to submit</h1><p class="lede">That\'s all six cases. Submit to send your answers to the CTICU education team.</p><div class="btnrow" style="justify-content:flex-start"><button class="btn" id="send">Submit my answers</button></div><div id="sendmsg" aria-live="polite"></div></main>';}
 
-function vDone(){return rail("Done","✓","")+'<main class="zone"><h1>Thank you</h1><p class="lede">Your answers are in. We\'ll go over them with you at the interview. There\'s nothing more to do here, and you can close this page.</p>'+(S.sent?'':fallbackBlock())+'<hr class="rule"><button class="linkbtn noprint" id="restart">Start over for a different person on this device</button></main>';}
+function vDone(){return rail("Done","✓","")+'<main class="zone"><h1>Thank you</h1><p class="lede">Your answers are in. We\'ll go over them with you at the interview. There\'s nothing more to do here, and you can close this page.</p>'+(S.sent===true?'':S.sent==="maybe"?backupBlock():fallbackBlock())+'<hr class="rule"><button class="linkbtn noprint" id="restart">Start over for a different person on this device</button></main>';}
 
+function backupBlock(){return '<details style="margin-top:14px"><summary class="note">Backup code (only if we ask for it)</summary><textarea class="code" readonly rows="5">'+esc(S.code)+'</textarea></details>';}
 function fallbackBlock(){const subj=encodeURIComponent((CFG.subjectToken||"CTICU-PREHIRE")+" | "+S.id.name);const body=encodeURIComponent("Result code:\n"+S.code);
  return '<div class="callout c"><span class="ml">One more step</span>We couldn\'t send your answers automatically. Copy the code below and email it to '+esc(CFG.fallbackEmail)+'. It holds only your answers.</div><textarea class="code" id="code" readonly rows="6">'+esc(S.code)+'</textarea><div class="btnrow" style="justify-content:flex-start"><button class="btn" id="copy">Copy code</button><a class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:'+esc(CFG.fallbackEmail)+'?subject='+subj+'&body='+body+'">Open an email</a></div><p id="copied" class="note" aria-live="polite"></p>';}
 
@@ -279,17 +298,14 @@ function buildResult(){const now=Date.now();
   a:Object.fromEntries(S.tested.map(n=>[n,(S.ans[n]||[]).map(A=>[A.s,A.c,Math.round((A.ms||0)/1000)])]))};
  const row={Submitted:res.ts,RunType:res.run,Track:TRACKS[S.tr].name,YearsRN:S.profile.rn,YearsICU:S.profile.icu,YearsCTICU:S.profile.ct,CandidateName:res.nm,CandidateEmail:res.em,Requisition:res.rq,BankVersion:res.v,DurationMin:res.dur,POD0Recoveries:S.profile.pod0,TestedConcepts:res.t.map(x=>lab(x[0])+"."+x[1]).join(" "),ResultCode:encodeResult(res)};
  return row;}
-async function submit(){const btn=$("send"),msg=$("sendmsg");btn.disabled=true;btn.textContent="Sending…";
+async function submit(){const btn=$("send");btn.disabled=true;btn.textContent="Sending…";
  const row=buildResult();S.code=row.ResultCode;store.set();
- if(!CFG.formSubmitId){S.sent=false;go(11);return}
- const body={_subject:(CFG.subjectToken||"CTICU-PREHIRE")+" | "+row.CandidateName,_template:"table",_captcha:"false",
-  "Candidate":row.CandidateName,"Email":row.CandidateEmail,"Requisition":row.Requisition,"Run type":row.RunType,"Bank version":row.BankVersion,"Minutes":row.DurationMin,"Cases":row.TestedConcepts,
-  csv_header:csvLine(CSV_COLS),csv_row:"[[CSV]]"+csvLine(CSV_COLS.map(c=>row[c]))+"[[/CSV]]"};
- try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),20000);
-  const r=await fetch("https://formsubmit.co/ajax/"+encodeURIComponent(CFG.formSubmitId),{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body),signal:ctl.signal});
-  clearTimeout(tm);const j=await r.json().catch(()=>({}));
-  S.sent=r.ok&&String(j.success)!=="false";}catch(e){S.sent=false}
- go(11);}
+ const data=Object.fromEntries(CSV_COLS.map(c=>[c,row[c]]));
+ data.__email={"Candidate":row.CandidateName,"Email":row.CandidateEmail,"Requisition":row.Requisition,"Run type":row.RunType,"Bank version":row.BankVersion,"Minutes":row.DurationMin,"Cases":row.TestedConcepts};
+ data.__csvHeader=csvLine(CSV_COLS);data.__csvRow="[[CSV]]"+csvLine(CSV_COLS.map(c=>row[c]))+"[[/CSV]]";
+ const http=(CFG.submitMode||"")==="http";if(http){delete data.__email;delete data.__csvHeader;delete data.__csvRow}
+ const r=await sendResult(CFG,data,(CFG.subjectToken||"CTICU-PREHIRE")+" | "+row.CandidateName);
+ S.sent=r==="ok"?true:r==="maybe"?"maybe":false;go(11);}
 
 $("dlgclose").onclick=()=>$("dlg").close();
 if(S.step>=4&&S.step<=9&&!S.tested.length)S.step=3;
